@@ -419,11 +419,7 @@ const ALL_PATH_POINTS = [].concat(...ALL_PATH_LISTS);   // ⚠️必须展开运
 const PATH_POINT_SET = new Set(ALL_PATH_POINTS.map(p => Math.round(p.x)+','+Math.round(p.y)));
 
 const ENEMY_CFG = {
-  // ==================== 第5关《出谷之日》过渡版：森林怪全部移除，暂保留歪星系两种（新章怪物待后续命令接入） ====================
-  samurai: { name:'歪星精英武士', emoji:'🔱', maxHp:1000, speed:1.3*CELL, damage:[22,32], attackCycle:0.8, bounty:65, lifeCost:2, physDef:0, magDef:0.25, expReward:100, isFlying:false, isBoss:false,
-    desc:'【双镰连斩】22~32×2段（每段单独判定护甲，0.8秒/轮）；【旋风斩】每第5次攻击对周围1格内所有我方单位造成50~70物理（惩罚围殴）；【偏斜力场】远程物理攻击25%概率完全落空（月弓箭/飞盾/士兵箭可闪，投石溅射与秘法法球不受影响）。魔甲25%。漏怪扣2❤️。' },
-  mech: { name:'歪星战争机甲·残损', emoji:'🤖', maxHp:2600, speed:0.55*CELL, damage:[70,100], cannonDamage:[14,20], bounty:140, lifeCost:3, physDef:0.50, magDef:0.20, expReward:230, isFlying:false, isBoss:false, uppercutImmune:true, knockbackImmune:true,
-    desc:'【移动城墙】液压砸击70~100物理（1.2格小范围溅射）；3格内无地面单位拦截时机关炮3连发×14~20物理专清拦截士兵。物甲50%+魔甲20%双甲，必须物法混编。【阶段检修】血量降至75%/50%/25%时原地停滞3秒（无敌），重启后攻速+20%/+40%/+60%——给喘息窗口但越修越疯。免疫英雄🌙处决与击退。漏怪扣3❤️。' },
+  // ==================== 第5关《出谷之日》：本章为人类叛军10种，歪星武士/机甲仅在后续关卡登场 ====================
   // ==================== 第5关《出谷之日》新增：人类叛军（普通×4·rebelTag=Brass军阵统计标记） ====================
   rebel: { name:'叛军步兵', emoji:'🪖', maxHp:250, speed:1.1*CELL, damage:[14,22], attackInterval:1.0, bounty:16, lifeCost:1, physDef:0.15, magDef:0, expReward:16, isFlying:false, isBoss:false, rebelTag:true,
     desc:'【Brass军阵】以自身为中心1.5格内，每存活1名其他叛军（任意种类），自身受到的伤害降低3%，最多叠5层（-15%）——成群推进时肉眼可见地硬。物甲15%。' },
@@ -448,7 +444,7 @@ const ENEMY_CFG = {
   landship: { name:'蒸汽装甲车「陆行舰」', emoji:'🚂', maxHp:2940, speed:0.5*CELL, damage:[42,58], cannonDamage:[40,60], bounty:150, lifeCost:3, physDef:0.30, magDef:0, expReward:260, isFlying:false, isBoss:false, uppercutImmune:true, knockbackImmune:true, rebelTag:true,
     desc:'【移动堡垒】免疫击退与英雄处决，2940血。【碾压】不受拦截继续前进，每0.6秒对身边1格内我方单位42~58物理；【舰炮】每12秒行进间炮击士兵（主目标40~60+落点1格溅射60%），不停滞；【锅炉过载】血量<25%触发一次：移速0.5→0.65、攻速+30%，但锅炉自损12真伤/秒直至死亡——拖住它就赢了。物甲30%。漏怪扣3❤️。' },
 };
-const ENEMY_TIER = { samurai:'elite', mech:'big', rebel:'normal', grenadier:'normal', assassin:'normal', crossbow:'normal', cavalry:'special', alchemist:'special', trapper:'special', musketeer:'elite', chopper:'elite', landship:'big' };
+const ENEMY_TIER = { rebel:'normal', grenadier:'normal', assassin:'normal', crossbow:'normal', cavalry:'special', alchemist:'special', trapper:'special', musketeer:'elite', chopper:'elite', landship:'big' };
 const TIER_LABEL = { normal:'普通', special:'特殊', elite:'精英', big:'大怪', miniboss:'小BOSS', boss:'大BOSS' };
 
 // ==================== 星级评价 ====================
