@@ -1,0 +1,5895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>地球保卫战 · 第2部《起源》· 大地图</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #05070d;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #e8f0e8;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  #map {
+    display: block;
+    width: 100vw; height: 100vh;
+    cursor: grab;
+    touch-action: none;
+  }
+  #map.dragging { cursor: grabbing; }
+  #map.pointing { cursor: pointer; }
+
+  /* ===== 左上：标题与进度 ===== */
+  #hud {
+    position: fixed;
+    top: 16px; left: 18px;
+    z-index: 20;
+    pointer-events: none;
+  }
+  #hud .title {
+    font-family: "STKaiti", "KaiTi", "Songti SC", "Microsoft YaHei", serif;
+    font-size: 34px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: #ffe9a8;
+    text-shadow: 0 2px 0 rgba(0,0,0,.6), 0 0 22px rgba(255,196,60,.35);
+    line-height: 1.1;
+  }
+  #hud .subtitle {
+    margin-top: 4px;
+    font-size: 12px;
+    letter-spacing: 4px;
+    color: rgba(210,230,210,.55);
+  }
+  #hud .progress {
+    margin-top: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(8,18,14,.62);
+    border: 1px solid rgba(255,212,59,.18);
+    font-size: 13px;
+    color: #cfe3cf;
+    backdrop-filter: blur(6px);
+  }
+  #hud .progress b { color: #ffd43b; font-weight: bold; }
+  #hud .progress .dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,.25); }
+
+  /* ===== 右上：演示控制 ===== */
+  #demo {
+    position: fixed;
+    top: 16px; right: 16px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  #demo .lbl {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: rgba(200,220,200,.45);
+    margin-bottom: 2px;
+  }
+  .mini-btn {
+    min-width: 118px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-family: inherit;
+    color: #cfe3cf;
+    background: rgba(8,18,14,.72);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .16s;
+    text-align: center;
+  }
+  .mini-btn:hover {
+    background: rgba(24,48,32,.9);
+    border-color: rgba(255,212,59,.4);
+    color: #ffe9a8;
+    transform: translateY(-1px);
+  }
+  .mini-btn:active { transform: translateY(0) scale(.98); }
+
+  /* ===== 右下：缩放 ===== */
+  #zoomers {
+    position: fixed;
+    right: 18px; bottom: 22px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .zbtn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(8,18,14,.78);
+    color: #dfeedd;
+    font-size: 18px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+    transition: all .16s;
+    box-shadow: 0 4px 14px rgba(0,0,0,.45);
+  }
+  .zbtn:hover { background: rgba(30,60,40,.92); border-color: rgba(255,212,59,.45); color: #ffe9a8; transform: scale(1.06); }
+  .zbtn:active { transform: scale(.94); }
+
+  /* ===== 底部提示 ===== */
+  #tips {
+    position: fixed;
+    left: 50%; bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 20;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: rgba(210,230,210,.42);
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(5,10,8,.5);
+    border: 1px solid rgba(255,255,255,.06);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* ===== 悬停提示 ===== */
+  #tip {
+    position: fixed;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .12s, transform .12s;
+    background: rgba(6,14,11,.94);
+    border: 1px solid rgba(255,212,59,.28);
+    border-radius: 10px;
+    padding: 9px 13px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.6);
+    max-width: 240px;
+  }
+  #tip.show { opacity: 1; transform: translateY(0); }
+  #tip .t-name { font-size: 14px; font-weight: bold; color: #f2f7ef; display: flex; align-items: center; gap: 6px; }
+  #tip .t-name .no { color: #ffd43b; font-size: 12px; }
+  #tip .t-region { margin-top: 2px; font-size: 11px; color: rgba(190,215,190,.6); letter-spacing: 1px; }
+  #tip .t-state { margin-top: 5px; font-size: 11px; color: #9fd7a8; }
+  #tip .t-state.lock { color: #8b96a0; }
+  #tip .t-state.done { color: #ffd43b; }
+
+  /* ===== 关卡卡片 ===== */
+  #shade {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: radial-gradient(60% 60% at 50% 45%, rgba(0,0,0,.25), rgba(0,0,0,.72));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .22s;
+  }
+  #shade.show { opacity: 1; pointer-events: auto; }
+
+  #card {
+    position: fixed;
+    left: 50%; top: 50%;
+    z-index: 60;
+    width: min(420px, calc(100vw - 40px));
+    transform: translate(-50%, -46%) scale(.94);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .26s cubic-bezier(.2,1.2,.35,1), opacity .22s;
+  }
+  #card.show {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .card-inner {
+    position: relative;
+    background: linear-gradient(160deg, rgba(14,30,22,.98), rgba(7,16,12,.98));
+    border: 1px solid rgba(255,212,59,.30);
+    border-radius: 18px;
+    padding: 22px 22px 18px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .card-inner::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 13px;
+    border: 1px solid rgba(255,212,59,.10);
+    pointer-events: none;
+  }
+  .c-region {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: rgba(255,212,59,.75);
+    margin-bottom: 14px;
+  }
+  .c-head { display: flex; align-items: center; gap: 14px; }
+  .c-emoji {
+    width: 62px; height: 62px;
+    flex: none;
+    border-radius: 14px;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.12), rgba(255,255,255,.02));
+    border: 1px solid rgba(255,212,59,.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    line-height: 1;
+    box-shadow: inset 0 0 22px rgba(255,196,60,.10);
+  }
+  .c-name { font-size: 22px; font-weight: bold; color: #f4f9f0; letter-spacing: 1px; }
+  .c-no { margin-top: 4px; font-size: 12px; color: rgba(190,215,190,.55); letter-spacing: 2px; }
+  .c-desc {
+    margin-top: 16px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: rgba(210,228,208,.82);
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  .c-boss {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #ff9b9b;
+    display: none;
+  }
+  .c-boss.show { display: block; }
+  .c-stars {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: #ffd43b;
+  }
+  .c-stars .empty { color: rgba(255,255,255,.14); }
+  .c-stars .txt { font-size: 11px; letter-spacing: 1px; color: rgba(200,220,200,.5); margin-left: 4px; }
+  .c-path {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgba(170,190,170,.42);
+    font-family: Consolas, monospace;
+  }  .c-btns { margin-top: 20px; display: flex; gap: 10px; }
+  .btn {
+    flex: 1;
+    padding: 11px 0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all .16s;
+    letter-spacing: 2px;
+  }
+  .btn.ghost {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.14);
+    color: rgba(220,235,220,.8);
+  }
+  .btn.ghost:hover { background: rgba(255,255,255,.09); color: #fff; }
+  .btn.primary {
+    background: linear-gradient(135deg, #57b45f, #2f7a38);
+    border: 1px solid rgba(120,255,140,.30);
+    color: #fff;
+    font-weight: bold;
+    box-shadow: 0 6px 20px rgba(60,180,90,.30);
+  }
+  .btn.primary:hover { transform: translateY(-1px); box-shadow: 0 9px 26px rgba(60,200,100,.42); }
+  .btn.primary:active { transform: translateY(0) scale(.99); }
+
+  /* ===== Toast ===== */
+  #toast {
+    position: fixed;
+    left: 50%; bottom: 84px;
+    transform: translate(-50%, 8px);
+    z-index: 70;
+    padding: 11px 22px;
+    border-radius: 12px;
+    background: rgba(8,18,14,.95);
+    border: 1px solid rgba(255,212,59,.28);
+    color: #f0f6ec;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    box-shadow: 0 12px 34px rgba(0,0,0,.6);
+    max-width: min(80vw, 460px);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== 错误提示条（调试用，出错时才会出现）===== */
+  #errBar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 400;
+    display: none;
+    padding: 10px 16px;
+    background: rgba(120, 20, 20, 0.95);
+    color: #ffd7d7;
+    font: 12px/1.6 Consolas, "Courier New", monospace;
+    white-space: pre-wrap;
+    word-break: break-all;
+    border-top: 1px solid rgba(255,120,120,.5);
+  }
+
+  /* ===== 关卡 iframe ===== */
+  #frameWrap {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: #05070d;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .22s ease;
+  }
+  #frameWrap.show { opacity: 1; pointer-events: auto; }
+  #levelFrame {
+    width: 100%; height: 100%;
+    border: 0;
+    display: block;
+    background: #05070d;
+  }
+  #frameTip {
+    position: absolute;
+    left: 50%; bottom: 26px;
+    transform: translateX(-50%);
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: rgba(220,235,220,.45);
+    background: rgba(5,10,8,.55);
+    padding: 6px 14px;
+    border-radius: 999px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  #frameTip.show { opacity: 1; }
+
+  /* ===== 找不到关卡文件 ===== */
+  #fileErr {
+    position: fixed; inset: 0; z-index: 500;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3,6,10,.78);
+  }
+  #fileErr.show { display: flex; }
+  .fe-card {
+    width: min(470px, 90vw);
+    background: linear-gradient(160deg, rgba(34,16,16,.98), rgba(14,8,8,.98));
+    border: 1px solid rgba(255,120,120,.45);
+    border-radius: 16px;
+    padding: 24px 22px 16px;
+    color: #f0dcdc;
+    box-shadow: 0 24px 70px rgba(0,0,0,.78);
+    font-size: 13px;
+    line-height: 1.9;
+  }
+  .fe-title { font-size: 19px; font-weight: bold; color: #ff9b9b; margin-bottom: 10px; letter-spacing: 2px; }
+  .fe-card p { margin: 8px 0; color: #d8c8c8; }
+  .fe-card code { background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+  .fe-zip {
+    background: rgba(255, 170, 60, .12);
+    border: 1px solid rgba(255, 190, 90, .45);
+    border-radius: 8px;
+    padding: 10px 12px !important;
+    color: #ffd9a0 !important;
+    font-weight: bold;
+  }
+  .fe-url { font-size: 11px !important; color: #9a8a8a !important; word-break: break-all; }
+  .fe-url span { color: #ffd0a0; }
+  .fe-ver { font-size: 10px; color: #6a5a5a; letter-spacing: 1px; margin-top: 8px; text-align: center; }
+  #feClose {
+    margin-top: 14px; width: 100%; padding: 10px 0; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06);
+    color: #f0dcdc; font-family: inherit; font-size: 13px; cursor: pointer;
+  }
+  #feClose:hover { background: rgba(255,255,255,.12); }
+
+  @media (max-width: 720px) {
+    #hud .title { font-size: 24px; letter-spacing: 2px; }
+    #hud .subtitle { font-size: 10px; letter-spacing: 3px; }
+    #hud .progress { font-size: 11px; padding: 5px 10px; }
+    #demo { top: 12px; right: 10px; gap: 6px; }
+    .mini-btn { min-width: 92px; font-size: 11px; padding: 6px 9px; }
+    .zbtn { width: 38px; height: 38px; font-size: 16px; }
+    #tips { font-size: 10px; letter-spacing: 1px; bottom: 14px; padding: 6px 12px; }
+  }
+
+  /* ===== 📖 图鉴 ===== */
+  #codexBtn { margin-top: 8px; }
+  #codex {
+    position: fixed; inset: 0; z-index: 600;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3, 6, 10, 0.82);
+    backdrop-filter: blur(4px);
+  }
+  #codex.show { display: flex; }
+  .cx-box {
+    width: min(1000px, 94vw); height: min(720px, 88vh);
+    display: flex; flex-direction: column;
+    background: linear-gradient(160deg, rgba(16,24,20,.99), rgba(8,12,10,.99));
+    border: 1px solid rgba(255,212,59,.28);
+    border-radius: 16px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.8);
+    overflow: hidden;
+  }
+  .cx-head {
+    display: flex; align-items: center; gap: 3px;
+    padding: 14px 18px 0;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .cx-tab {
+    padding: 10px 18px 12px; cursor: pointer;
+    font-size: 14px; letter-spacing: 2px; color: rgba(200,220,200,.6);
+    border-bottom: 2px solid transparent; transition: all .15s;
+  }
+  .cx-tab:hover { color: #dff7e0; }
+  .cx-tab.active { color: #ffd84d; border-bottom-color: #ffd84d; }
+  .cx-tab .cnt { font-size: 11px; opacity: .7; margin-left: 4px; }
+  .cx-close {
+    margin-left: auto; cursor: pointer;
+    width: 30px; height: 30px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #9fb3a8; border: 1px solid rgba(255,255,255,.12);
+  }
+  .cx-close:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .cx-body {
+    flex: 1; overflow-y: auto; padding: 16px 18px 22px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(246px, 1fr));
+    gap: 12px; align-content: start; grid-auto-rows: max-content;
+  }
+  .cx-body::-webkit-scrollbar { width: 6px; }
+  .cx-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 3px; }
+  .cx-card {
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 12px; padding: 12px 12px 10px;
+    transition: all .15s; align-self: start;
+  }
+  .cx-card:hover { border-color: rgba(255,212,59,.35); background: rgba(255,255,255,.06); }
+  .cx-card.locked { opacity: .5; }
+  .cx-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cx-emoji { font-size: 26px; line-height: 1; }
+  .cx-name { font-size: 14px; font-weight: bold; color: #eafaf0; }
+  .cx-meta { font-size: 11px; color: rgba(255,214,120,.85); margin-bottom: 6px; }
+  .cx-line { font-size: 11.5px; color: #a8cdb8; line-height: 1.7; }
+  .cx-desc { font-size: 11px; color: #9db8a6; line-height: 1.65; margin-top: 6px; }
+  .cx-skills { margin-top: 6px; font-size: 11px; color: #c8e6c9; line-height: 1.6; }
+  .cx-skills b { color: #ffd84d; }
+  .cx-lock-hint { font-size: 11px; color: rgba(255,160,160,.8); }
+  .cx-tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-left: 4px;
+            background: rgba(255,120,120,.15); color: #ff9b9b; }
+  .cx-tag.air { background: rgba(110,190,255,.15); color: #9bd8ff; }
+  .cx-hero { grid-column: 1 / -1; display: flex; gap: 16px; align-items: flex-start; padding: 18px; }
+  .cx-hero .big { font-size: 64px; }
+  .cx-hero .info { flex: 1; }
+  .cx-hero h3 { font-size: 20px; color: #eafaf0; margin-bottom: 6px; }
+  .cx-hero p { font-size: 12px; color: #a8cdb8; line-height: 1.8; }
+
+  /* ===== ⭐ 强化 ===== */
+  #upgBtn { margin-top: 8px; }
+  #upg {
+    position: fixed; inset: 0; z-index: 610;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3, 6, 10, 0.84);
+    backdrop-filter: blur(4px);
+  }
+  #upg.show { display: flex; }
+  .up-box {
+    width: min(1060px, 95vw); height: min(760px, 90vh);
+    display: flex; flex-direction: column;
+    background: linear-gradient(160deg, rgba(20,18,10,.99), rgba(10,9,5,.99));
+    border: 1px solid rgba(255,212,59,.32);
+    border-radius: 16px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.85);
+    overflow: hidden;
+  }
+  .up-head {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .up-title { font-size: 17px; letter-spacing: 3px; color: #ffd84d; font-weight: bold; }
+  .up-stars { font-size: 13px; color: #dfe9d8; }
+  .up-stars b { color: #ffd84d; font-size: 16px; }
+  .up-reset {
+    margin-left: auto; padding: 8px 14px; border-radius: 9px; cursor: pointer;
+    font-size: 12px; letter-spacing: 1px;
+    background: rgba(255,90,90,.10); border: 1px solid rgba(255,120,120,.35); color: #ffb3b3;
+  }
+  .up-reset:hover { background: rgba(255,80,80,.20); color: #fff; }
+  .up-close {
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #9fb3a8; border: 1px solid rgba(255,255,255,.12);
+  }
+  .up-close:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .up-body {
+    flex: 1; overflow-y: auto; padding: 16px 20px 24px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-content: start;
+  }
+  .up-col { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 12px; }
+  .up-col h4 { font-size: 14px; color: #ffe9a8; margin-bottom: 10px; letter-spacing: 1px; }
+  .up-node {
+    padding: 8px 10px; margin-bottom: 8px; border-radius: 9px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02);
+    transition: all .14s;
+  }
+  .up-node:hover { border-color: rgba(255,212,59,.4); }
+  .up-node .nm { font-size: 12px; color: #e6f2e6; }
+  .up-node .de { font-size: 10.5px; color: #9db8a6; margin-top: 3px; line-height: 1.5; }
+  .up-node .cost { float: right; font-size: 11px; color: #ffd84d; }
+  .up-node.done { border-color: rgba(120,255,150,.45); background: rgba(90,220,120,.12); }
+  .up-node.done .nm { color: #b8ffc8; }
+  .up-node.locked { opacity: .45; cursor: not-allowed; }
+  .up-node.next { border-color: rgba(255,212,59,.55); box-shadow: 0 0 0 1px rgba(255,212,59,.2) inset; }
+  .up-foot { padding: 0 20px 14px; font-size: 11px; color: #7d8f84; }
+
+  /* ===== 难度选择 ===== */
+  .diff-row {
+    display: flex; align-items: center; gap: 5px; width: 180px; box-sizing: border-box;
+    margin-bottom: 8px; padding: 6px 8px; border-radius: 10px;
+    background: rgba(8,18,14,.72); border: 1px solid rgba(255,255,255,.12);
+  }
+  .diff-lbl { flex: none; font-size: 11px; color: rgba(200,220,200,.65); letter-spacing: 2px; }
+  .diff-btn {
+    flex: 1; text-align: center; padding: 6px 0; border-radius: 7px; cursor: pointer;
+    font-size: 12px; letter-spacing: 1px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12);
+    color: #b9c9bd; transition: all .15s;
+  }
+  .diff-btn:hover { background: rgba(255,255,255,.10); color: #fff; }
+  .diff-btn.on { background: rgba(255,212,59,.16); border-color: rgba(255,212,59,.55); color: #ffd84d; font-weight: bold; }
+  .diff-btn.on[data-d=hard] { background: rgba(255,90,90,.16); border-color: rgba(255,110,110,.55); color: #ff9b9b; }
+  .diff-btn.on[data-d=easy] { background: rgba(120,255,150,.14); border-color: rgba(120,255,150,.5); color: #9bffb5; }
+
+  /* ===== 🏅 成就 ===== */
+  #achBtn { margin-top: 8px; }
+  #ach {
+    position: fixed; inset: 0; z-index: 620;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3, 6, 10, 0.85); backdrop-filter: blur(4px);
+  }
+  #ach.show { display: flex; }
+  .ac-box {
+    width: min(1040px, 95vw); height: min(740px, 90vh);
+    display: flex; flex-direction: column;
+    background: linear-gradient(160deg, rgba(20,18,10,.99), rgba(9,8,5,.99));
+    border: 1px solid rgba(255,212,59,.30); border-radius: 16px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.85); overflow: hidden;
+  }
+  .ac-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .ac-title { font-size: 17px; letter-spacing: 3px; color: #ffd84d; font-weight: bold; }
+  .ac-count { font-size: 13px; color: #dfe9d8; }
+  .ac-count b { color: #ffd84d; font-size: 16px; }
+  .ac-close { margin-left: auto; width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; color: #9fb3a8; border: 1px solid rgba(255,255,255,.12); }
+  .ac-close:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .ac-body { flex: 1; overflow-y: auto; padding: 16px 20px 24px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 12px; align-content: start; }
+  .ac-card { display: flex; gap: 10px; padding: 12px; border-radius: 11px;
+    background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); }
+  .ac-card.got { background: rgba(120,220,140,.10); border-color: rgba(120,255,150,.38); }
+  .ac-ico { font-size: 24px; width: 30px; text-align: center; line-height: 1.2; }
+  .ac-card.lock .ac-ico { filter: grayscale(1); opacity: .45; }
+  .ac-info { flex: 1; }
+  .ac-nm { font-size: 13px; color: #eafaf0; font-weight: bold; }
+  .ac-card.got .ac-nm { color: #a8ffc0; }
+  .ac-card.lock .ac-nm { color: #7d8f84; }
+  .ac-cond { font-size: 10.5px; color: #8fa697; margin-top: 4px; line-height: 1.5; }
+
+  /* ===== 💡 战略提示 ===== */
+  #tipBtn { margin-top: 8px; }
+  #tipsPanel {
+    position: fixed; inset: 0; z-index: 630;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3,6,10,.86); backdrop-filter: blur(5px);
+  }
+  #tipsPanel.show { display: flex; }
+  .tp-box {
+    width: min(720px, 92vw);
+    background: linear-gradient(160deg, rgba(18,22,16,.99), rgba(8,10,7,.99));
+    border: 1px solid rgba(255,212,59,.30); border-radius: 18px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.85);
+    padding: 26px 28px 20px; text-align: center;
+  }
+  .tp-label { font-size: 12px; letter-spacing: 4px; color: rgba(255,212,59,.75); margin-bottom: 18px; }
+  .tp-ico { font-size: 46px; line-height: 1; margin-bottom: 14px; }
+  .tp-text { font-size: 17px; line-height: 1.9; color: #eafaf0; min-height: 96px; display: flex; align-items: center; justify-content: center; }
+  .tp-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 18px; }
+  .tp-arrow {
+    width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14);
+    color: #cfdccd; font-size: 18px; user-select: none;
+  }
+  .tp-arrow:hover { background: rgba(255,212,59,.16); color: #ffd84d; border-color: rgba(255,212,59,.5); }
+  .tp-idx { font-size: 12px; color: rgba(200,220,200,.6); letter-spacing: 2px; min-width: 70px; }
+  .tp-close { margin-top: 16px; font-size: 12px; color: #7d8f84; cursor: pointer; letter-spacing: 2px; }
+  .tp-close:hover { color: #dff; }
+
+  /* ===== 📰 更新日志 ===== */
+  #upd {
+    position: fixed; inset: 0; z-index: 640;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3,6,10,.86); backdrop-filter: blur(5px);
+  }
+  #upd.show { display: flex; }
+  .upd-box {
+    width: min(680px, 92vw); max-height: 86vh; display: flex; flex-direction: column;
+    background: linear-gradient(160deg, rgba(18,22,16,.99), rgba(8,10,7,.99));
+    border: 1px solid rgba(255,212,59,.30); border-radius: 16px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.85); overflow: hidden;
+  }
+  .upd-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 20px 14px; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .upd-ver {
+    font-size: 11px; letter-spacing: 2px; color: #ffd84d; padding: 3px 9px;
+    border-radius: 20px; background: rgba(255,212,59,.10); border: 1px solid rgba(255,212,59,.30);
+  }
+  .upd-title { font-size: 16px; letter-spacing: 3px; color: #f2f8ee; font-weight: bold; }
+  .upd-close {
+    margin-left: auto; width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #9fb3a8; border: 1px solid rgba(255,255,255,.12);
+  }
+  .upd-close:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .upd-body { flex: 1; overflow-y: auto; padding: 16px 20px 8px; }
+  .upd-sec { margin-bottom: 16px; }
+  .upd-sec h3 {
+    font-size: 13px; letter-spacing: 2px; color: #ffd84d; margin-bottom: 8px;
+  }
+  .upd-row { display: flex; gap: 9px; padding: 5px 0; font-size: 12.5px; line-height: 1.7; color: #c6d8c8; }
+  .upd-row .i { width: 20px; text-align: center; flex: none; }
+  .upd-row b { color: #eafaf0; }
+  .upd-note {
+    margin: 4px 0 12px; padding: 9px 11px; border-radius: 9px;
+    background: rgba(255,212,59,.06); border: 1px solid rgba(255,212,59,.16);
+    font-size: 12px; color: #cfe3cf; line-height: 1.9;
+  }
+  .upd-note b { color: #ffd84d; }
+  .upd-foot { padding: 10px 20px 16px; }
+  .upd-ok {
+    display: block; width: 100%; padding: 11px 0; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(135deg, #57b45f, #2f7a38); color: #fff;
+    font-size: 14px; letter-spacing: 4px; border: 1px solid rgba(120,255,140,.35);
+  }
+  .upd-ok:hover { filter: brightness(1.08); }
+</style>
+</head>
+<body>
+
+<canvas id="map"></canvas>
+
+<div id="hud">
+  <div class="title">地球保卫战</div>
+  <div class="subtitle">第2部 · 起 源 · 十 二 关</div>
+  <div class="progress">
+    <span>已通关 <b id="pCleared">0</b> / 12</span>
+    <span class="dot"></span>
+    <span>⭐ <b id="pStars">0</b></span>
+  </div>
+</div>
+
+<div id="demo">
+  <div class="diff-row" id="diffRow">
+    <span class="diff-lbl">难度</span>
+    <div class="diff-btn" data-d="easy">简单</div>
+    <div class="diff-btn on" data-d="normal">正常</div>
+    <div class="diff-btn" data-d="hard">困难</div>
+  </div>
+  <button class="mini-btn" id="btnReset">↺ 重置进度</button>
+  <button class="mini-btn" id="codexBtn">📖 图鉴</button>
+  <button class="mini-btn" id="upgBtn">🌙 月辉刻印</button>
+  <button class="mini-btn" id="achBtn">🏅 成就</button>
+  <button class="mini-btn" id="tipBtn">💡 提示</button>
+  <button class="mini-btn" id="updBtn">📰 更新日志</button>
+</div>
+<style>
+  /* 第2部：难度选择、月辉刻印已启用；更新日志暂时隐藏 */
+  #updBtn { display: none !important; }
+  #upg .up-box { width:min(1320px,96vw); height:auto; max-height:94vh; }
+  #upg .up-head { padding:14px 20px 12px; }
+  #upg .up-body { display:block; overflow-y:auto; padding:12px 20px 18px; }
+  #upg .up-title { font-size:20px; letter-spacing:2px; }
+  .mk-section-title { font-size:13px; color:#e8ca70; font-weight:bold; letter-spacing:1px; margin:2px 0 8px; }
+  .mk-section-title span { color:#81958a; font-weight:normal; margin-left:8px; letter-spacing:0; }
+  .mk-towers { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+  .mk-classes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  .mk-card { background:rgba(255,255,255,.028); border:1px solid rgba(255,225,150,.13); border-radius:11px; padding:10px 11px; }
+  .mk-card-head { display:flex; justify-content:space-between; gap:6px; align-items:center; margin-bottom:7px; }
+  .mk-card-name { font-size:13px; color:#fff0bf; font-weight:bold; white-space:nowrap; }
+  .mk-card-name small { font-size:10px; color:#a8bbac; font-weight:normal; margin-left:2px; }
+  .mk-card-cost { font-size:10px; color:#e7c55f; white-space:nowrap; }
+  .mk-node { padding:7px 9px; margin-top:6px; border-radius:8px; cursor:pointer; border:1px solid rgba(255,255,255,.075); background:rgba(255,255,255,.018); transition:all .14s; }
+  .mk-node:hover { border-color:rgba(255,212,59,.42); }
+  .mk-node-top { display:flex; justify-content:space-between; gap:5px; align-items:center; }
+  .mk-node-top b { font-size:11.5px; color:#ecf4e4; }
+  .mk-node-top span { font-size:10px; color:#e9c866; white-space:nowrap; }
+  .mk-desc { font-size:10px; line-height:1.48; color:#a8bdaf; margin-top:3px; }
+  .mk-node.done { border-color:rgba(120,230,155,.4); background:rgba(72,190,112,.10); }
+  .mk-node.done .mk-node-top b { color:#aef3c1; }
+  .mk-node.done .mk-node-top span { color:#79d79a; }
+  .mk-node.next { border-color:rgba(255,212,59,.55); box-shadow:0 0 0 1px rgba(255,212,59,.15) inset; }
+  .mk-node.locked { opacity:.46; cursor:not-allowed; }
+  .mk-class .mk-node { padding:8px 10px; }
+  .mk-class .mk-node-top b { font-size:12.5px; }
+  .mk-class .mk-desc { font-size:11px; }
+  .mk-tower .mk-desc { min-height:43px; }
+</style>
+
+<div id="zoomers">
+  <button class="zbtn" id="btnIn" title="放大">＋</button>
+  <button class="zbtn" id="btnOut" title="缩小">－</button>
+  <button class="zbtn" id="btnFit" title="全览">⤢</button>
+</div>
+
+<div id="tips">拖动浏览 · 滚轮 / 双指缩放 · 点击旗帜查看关卡　｜　<b style="color:#5be08a">绿旗</b>=已通关 · <b style="color:#ffd45e">金星</b>=星级 · 右侧<b style="color:#9aa7bd">翡翠之谷 · 雪岭终誓</b>=第 9~12 关</div>
+
+<div id="tip">
+  <div class="t-name"><span class="no" id="tipNo">01</span><span id="tipName">孢子迷雾</span></div>
+  <div class="t-region" id="tipRegion">森林 · 第一幕</div>
+  <div class="t-state" id="tipState">⚔️ 可挑战</div>
+</div>
+
+<div id="shade"></div>
+
+<div id="card">
+  <div class="card-inner">
+    <div class="c-region" id="cRegion">森 林 · 第 一 幕</div>
+    <div class="c-head">
+      <div class="c-emoji" id="cEmoji">🍄</div>
+      <div>
+        <div class="c-name" id="cName">孢子迷雾</div>
+        <div class="c-no" id="cNo">第 1 关</div>
+      </div>
+    </div>
+    <div class="c-desc" id="cDesc"></div>
+    <div class="c-boss" id="cBoss"></div>
+    <div class="c-stars" id="cStars"></div>
+    <div class="c-btns">
+      <button class="btn ghost" id="btnClose">返回地图</button>
+      <button class="btn primary" id="btnEnter">进入关卡</button>
+    </div>
+    <div class="c-path" id="cPath">1game.html</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="fileErr">
+  <div class="fe-card">
+    <div class="fe-title">找不到关卡文件</div>
+    <p>大地图在这两个位置都没找到可用的 <code>bridge.js</code> 和关卡文件：</p>
+    <p><code>1game.html</code> ～ <code>12game.html</code></p>
+    <p>请确认：<br>
+      ① <b>index.html、bridge.js 和 12 个关卡文件（1game.html ～ 12game.html）</b>放在同一个文件夹里（或者把关卡都放进 levels 子文件夹）；<br>
+      ② 不要在压缩包里直接双击 index.html，先把整个包解压出来。</p>
+    <p id="feZip" class="fe-zip" style="display:none"></p>
+    <p class="fe-url">当前页面：<span id="feUrl"></span></p>
+    <button id="feClose">知道了</button>
+    <div class="fe-ver">大地图版本 <span id="feVer">v1.0 · 第2部</span></div>
+  </div>
+</div>
+<div id="errBar"></div>
+
+<!-- 关卡容器：点旗帜后在这里加载对应的关卡文件 -->
+<div id="frameWrap">
+  <iframe id="levelFrame" src="about:blank" allow="fullscreen"></iframe>
+  <div id="frameTip">关卡进行中 · 左侧「返回大地图」可随时撤离</div>
+</div>
+
+<div id="codex">
+  <div class="cx-box">
+    <div class="cx-head">
+      <div class="cx-tab active" data-tab="tower">防御塔 <span class="cnt" id="cxCntTower"></span></div>
+      <div class="cx-tab" data-tab="monster">怪物 <span class="cnt" id="cxCntMonster"></span></div>
+      <div class="cx-tab" data-tab="hero">英雄 <span class="cnt" id="cxCntHero"></span></div>
+      <div class="cx-close" id="codexClose">✕</div>
+    </div>
+    <div class="cx-body" id="cxBody"></div>
+  </div>
+</div>
+
+
+
+
+<div id="tipsPanel">
+  <div class="tp-box">
+    <div class="tp-label">战 略 提 示</div>
+    <div class="tp-ico" id="tpIco">💡</div>
+    <div class="tp-text" id="tpText"></div>
+    <div class="tp-nav">
+      <div class="tp-arrow" id="tpPrev">‹</div>
+      <div class="tp-idx" id="tpIdx">1 / 1</div>
+      <div class="tp-arrow" id="tpNext">›</div>
+    </div>
+    <div class="tp-close" id="tpClose">关闭</div>
+  </div>
+</div>
+
+<div id="ach">
+  <div class="ac-box">
+    <div class="ac-head">
+      <div class="ac-title">🏅 成 就</div>
+      <div class="ac-count">已解锁 <b id="acGot">0</b> / <span id="acAll">30</span></div>
+      <div class="ac-close" id="achClose">✕</div>
+    </div>
+    <div class="ac-body" id="achBody"></div>
+  </div>
+</div>
+
+
+<div id="upd">
+  <div class="upd-box">
+    <div class="upd-head">
+      <span class="upd-ver">V2.2</span>
+      <span class="upd-title">更 新 日 志</span>
+      <div class="upd-close" id="updClose">✕</div>
+    </div>
+    <div class="upd-body">
+      <div class="upd-sec">
+        <h3>新 增 系 统</h3>
+        <div class="upd-row"><span class="i">📖</span><div><b>图鉴</b>——防御塔、怪物、英雄三分页。塔按通关进度解锁，怪物见过一次即收录。</div></div>
+        <div class="upd-row"><span class="i">⭐</span><div><b>星之祭坛</b>——39 颗星强化四条线：塔 6 级、英雄 5 级、援兵 4 级、陨石 3 级，可随时重置返还。</div></div>
+        <div class="upd-row"><span class="i">🎚️</span><div><b>难度选择</b>——简单 / 正常 / 困难三档，只影响怪物血量与伤害。</div></div>
+        <div class="upd-row"><span class="i">🏅</span><div><b>成就</b>——30 个，其中 6 个各奖励 0.5 ⭐。</div></div>
+        <div class="upd-row"><span class="i">💡</span><div><b>战略提示</b>——28 条，每次一条，可翻页。</div></div>
+      </div>
+      <div class="upd-sec">
+        <h3>调 整</h3>
+        <div class="upd-row"><span class="i">🚚</span><div>运输车、全视之眼不再是 BOSS 级单位，但仍<b>免疫秒杀</b>。</div></div>
+        <div class="upd-row"><span class="i">👹</span><div>只保留五只真 BOSS：歪贺人、歪树人、空军将领、走狗湛、歪星人。</div></div>
+        <div class="upd-row"><span class="i">🚩</span><div>旗子按最高通关难度变色：<b style="color:#5be08a">绿=简单</b>、<b style="color:#f3c33f">金=正常</b>、<b style="color:#ff7b6b">红=困难</b>。</div></div>
+      </div>
+      <div class="upd-sec">
+        <h3>星 星 怎 么 来</h3>
+        <div class="upd-note">
+          13 关 × 最多 3 星 = 36 ⭐　+　6 个成就奖励 3 ⭐　=　进最终关前刚好 <b>39 ⭐</b> 点满全部强化
+        </div>
+      </div>
+    </div>
+    <div class="upd-foot"><button class="upd-ok" id="updOk">知 道 了</button></div>
+  </div>
+</div>
+
+<div id="upg">
+  <div class="up-box">
+    <div class="up-head">
+      <div class="up-title">🌙 月 辉 刻 印</div>
+      <div class="up-stars">星星 <b id="upAvail">0</b> / <span id="upTotal">0</span></div>
+      <div class="up-reset" id="upReset">↺ 重置刻印</div>
+      <div class="up-close" id="upClose">✕</div>
+    </div>
+    <div class="up-body" id="upBody"></div>
+    <div class="up-foot">星星来自关卡评价与成就奖励 · 点一下立刻生效 · 重置会全额返还</div>
+  </div>
+</div>
+
+<script src="marks.js"></script>
+<script>
+(function () {
+'use strict';
+
+// ==================================================================
+//  基础
+// ==================================================================
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+
+const WORLD = { w: 4800, h: 1600 };
+const HORIZON = 560;
+
+const FONT_UI = '"Microsoft YaHei", "PingFang SC", sans-serif';
+const FONT_CN = '"STKaiti", "KaiTi", "Songti SC", "Microsoft YaHei", serif';
+
+// ==================================================================
+//  关卡数据（改这里就能加关卡 / 调位置）
+// ==================================================================
+const LEVELS = [
+  { id: 1, region: 'forest', name: '坠星之夜',     emoji: '🌠', x: 250,  y: 1120,
+    desc: '一颗流星砸进针叶林，你在陨坑边第一次架起防线。' },
+  { id: 2, region: 'forest', name: '菌丝低语',     emoji: '🍄', x: 520,  y: 980,
+    desc: '坑底的菌丝会说话，被它缠住的野兽眼睛是红的。' },
+  { id: 3, region: 'valley', name: '哨站挽歌',     emoji: '🏚️', x: 800,  y: 1060,
+    desc: '哨站只剩半截塔楼，守军的名牌还挂在门口。' },
+  { id: 4, region: 'valley', name: '母舰残骸',     emoji: '🛸', x: 1120, y: 920,
+    desc: '母舰斜插进谷底，舱门还开着，里面的东西没有死。' },
+  { id: 5, region: 'wreck',  name: '出谷之日',     emoji: '⛰️', x: 1500, y: 1060,
+    desc: '翻过这道山口就是黄铜的疆界，全军在此集结。' },
+  { id: 6, region: 'brass',  name: '齿轮堡的烟火', emoji: '🎆', x: 2050, y: 1000,
+    desc: '工厂的烟囱昼夜不熄，节日烟火底下是流水线。' },
+  { id: 7, region: 'brass',  name: '培养皿之下',   emoji: '🧫', x: 2380, y: 880,
+    desc: '绿光一排排亮着，罐子里的东西还没有名字。' },
+  { id: 8, region: 'palace', name: '叛王之宴',     emoji: '👑', x: 2900, y: 980, boss: '黄铜叛王·维克托 🤴' },
+  { id: 9,  region: 'jade', name: '燃烧的翡翠谷', emoji: '🔥', x: 3520, y: 1060,
+    desc: '祖树半边树冠在燃烧，紫火落地变新怪。塞菲尔的禁卫旗插在焦土上，旗下没有一个人站着。' },
+  { id: 10, region: 'jade', name: '根系深处',     emoji: '🕳️', x: 3800, y: 930,  boss: '圣树守卫石像 🗿',
+    desc: '根窟里历代守卫的石像眼窝亮着红光，巨剑挥向每一个活物。' },
+  { id: 11, region: 'snow', name: '深渊裂缝',     emoji: '🌌', x: 4120, y: 1050, boss: '半脸歪星人 🌑',
+    desc: '月泉上空撕开紫色伤口，三处地脉祭坛要守到天亮。' },
+  { id: 12, region: 'snow', name: '月陨封印',     emoji: '🌳', x: 4520, y: 960,  boss: '堕誓圣树·伊尔瓦 🌳',
+    desc: '腐化的世界树从林海里站起。这一战，要亲手向它宣战。' }
+];
+
+// ==================================================================
+//  区域（按第2部剧情分五段）
+// ==================================================================
+const REGIONS = [
+  { id: 'forest', name: '星 陨 之 林', sub: '第 一 幕 · 星 落 之 夜',   x0: 0,    x1: 700,  start: 0, labelX: 340,  labelY: 1205, accent: '#8fc0ff' },
+  { id: 'valley', name: '菌 丝 之 谷', sub: '第 二 幕 · 低 语 与 挽 歌', x0: 700,  x1: 1350, start: 2, labelX: 1020, labelY: 1245, accent: '#c08cff' },
+  { id: 'wreck',  name: '残 骸 荒 原', sub: '第 三 幕 · 母 舰 与 山 口', x0: 1350, x1: 2000, start: 4, labelX: 1675, labelY: 1215, accent: '#e6a562' },
+  { id: 'brass',  name: '齿 轮 城 堡', sub: '第 四 幕 · 黄 铜 烟 火',   x0: 2000, x1: 2700, start: 5, labelX: 2350, labelY: 1245, accent: '#ffc46b' },
+  { id: 'palace', name: '王 宫 宴 会 厅', sub: '第 二 章 收 尾 · 叛 王 之 宴', x0: 2700, x1: 3400, start: 7, labelX: 3040, labelY: 1215, accent: '#ff9d8a' },
+  // —— 第三章 · 雪岭终誓 ——
+  { id: 'jade',   name: '翡 翠 之 谷', sub: '第 三 章 · 燃 烧 的 祖 树', x0: 3400, x1: 4000, start: 8,  labelX: 3700, labelY: 1245, accent: '#6fe08a' },
+  { id: 'snow',   name: '雪 岭 终 誓', sub: '终 章 · 月 陨 封 印',     x0: 4000, x1: 4800, start: 10, labelX: 4380, labelY: 1215, accent: '#b9c8ff' }
+];
+
+// ==================================================================
+//  进度存档（与 bridge.js 共用同一个 key）
+// ==================================================================
+
+
+
+
+// ==================== 💡 战略提示 ====================
+const TIPS = [
+  { ico: '🏹', t: '月弓塔是稳定的单体物理输出；升到4级后可学【连珠箭】追加齐射、【月痕】让目标承受更多伤害。' },
+  { ico: '🛡️', t: '精灵兵营的卫兵能拦住地面敌人；升级兵营会换上新一批士兵，别让疲惫的老兵一直硬撑。' },
+  { ico: '💫', t: '秘法塔一次能攻击多个目标；【回响炸裂】适合清密集小怪，【引力法核】还能压低敌人的移速。' },
+  { ico: '🪨', t: '投石塔的溅射适合处理扎堆的敌人；【滚石】能碾压并击退，【碎石破甲】则让目标更怕物理火力。' },
+  { ico: '🪃', t: '飞盾塔的飞盾会在敌人之间弹射；【盾击震荡】能眩晕首个目标，【链盾展开】让飞盾弹得更多、衰减更少。' },
+  { ico: '🌠', t: '星坠塔的陨星自带范围伤害，适合轰炸地面怪群；它不能攻击飞行敌人，注意补上对空火力。' },
+  { ico: '⚜️', t: '月桂圣坛自己不攻击，但会提高范围内防御塔的攻速；多座圣坛的光环取最高值，不叠加。' },
+  { ico: '🐾', t: '德鲁伊兽穴的狼群能缠住地面敌人；解锁【巨熊召唤】和【月夜狂化】后，前排会硬得多。' },
+  { ico: '⛏️', t: '金矿场会定时产出金币，还能用【晃动地面】震伤并减速附近敌人；【矿工队】会派矿工帮你拦路。' },
+  { ico: '🤖', t: '铁砧-07重装机甲限造2台，部署在关键路口；追踪导弹无视50%物甲，可对空。' },
+  { ico: '⬆️', t: '防御塔升到4级后才能学习专属技能；先给主力塔配好技能，往往比盲目铺塔更有效。' },
+  { ico: '🔮', t: '敌人也有不同的护甲：物理护甲高就多用法术伤害，法术抗性高就改用物理火力，别只靠一种塔。' },
+  { ico: '🦋', t: '飞行单位无法被地面士兵拦截，防线要留一手对空；英雄、飞盾塔和追踪导弹都能处理空中目标。' },
+  { ico: '🧝‍♂️', t: '艾利丹的弓箭射程4格、可对空；敌人贴近时会换双刃近战，能拦住地面单位，但拦不住飞行敌人。' },
+  { ico: '🌙', t: '波次开始后，点【月光之怒】再选落点，多道月刃会陆续砸下；即使艾利丹倒地，你仍可释放它。' },
+  { ico: '🗡️', t: '艾利丹的近战月刃有概率直接处决普通敌人，但大怪和BOSS免疫斩杀；别指望用它秒掉首领。' },
+  { ico: '🌿', t: '艾利丹会在面前敌人的路径上铺下三格荆棘，持续7秒；让他在长直道口接敌能拦得更久。' },
+  { ico: '🤺', t: '点【援兵】并选在道路附近，可召唤月刃双人组拦截敌人；他们从背后攻击被拦住的目标时伤害更高。' },
+  { ico: '💀', t: '英雄阵亡后20秒会在原地复活；等待复活时，月光之怒和道具仍能帮你撑过危急的一波。' },
+  { ico: '🎒', t: '打开道具背包时，战斗会暂时暂停；可以先观察战场再决定把道具丢在哪里。' },
+  { ico: '🎆', t: '【庆典烟火】选在路径格后连放八发，每发都能打空中单位；怪群挤在一起时放最划算。' },
+  { ico: '⚙️', t: '【发条地刺】埋在敌人必经的路面上，夹住经过的敌人并造成伤害；一夹最多可触发三次。' },
+  { ico: '🧊', t: '【液氮罐】能冻结范围内的敌人，大家伙冻得更短；解冻后他们还会被减速一段时间。' },
+  { ico: '🪙', t: '【黄铜当票】让你下一次卖塔全额返还投入；平时卖塔只返一半，想换阵容时先留一张。' },
+  { ico: '⭐', t: '通关获得的星星可用来强化防御塔、英雄、援兵或月光之怒；点一下立刻生效，四条线各有用处。' },
+  { ico: '🔱', t: '强化点错了不用慌：在大地图点【重置强化】，已投入的星星会全额返还。' },
+  { ico: '🎚️', t: '难度只改变怪物的血量与伤害：轻松模式更脆，困难模式更硬，但出怪内容不会改变。' },
+  { ico: '🗺️', t: '每关的地形和机制都不一样；先看出怪口，单击可查波次，长按1秒能提前召唤下一波。' }
+];
+let tipIdx = 0;
+function tipShow(i) {
+  if (!TIPS.length) return;
+  tipIdx = ((i % TIPS.length) + TIPS.length) % TIPS.length;
+  const t = TIPS[tipIdx];
+  document.getElementById('tpIco').textContent = t.ico;
+  document.getElementById('tpText').textContent = t.t;
+  document.getElementById('tpIdx').textContent = (tipIdx + 1) + ' / ' + TIPS.length;
+}
+function tipOpen() {
+  document.getElementById('tipsPanel').classList.add('show');
+  tipShow(Math.floor(Math.random() * TIPS.length));
+}
+function tipClose() { document.getElementById('tipsPanel').classList.remove('show'); }
+
+
+// ==================== 📰 更新日志 ====================
+const UPD_VER = '2.2';
+function updOpen() {
+  var el = document.getElementById('upd');
+  if (!el) return;
+  el.classList.add('show');
+  el.style.display = 'flex';
+}
+function updClose() {
+  var el2 = document.getElementById('upd');
+  if (el2) { el2.classList.remove('show'); el2.style.display = 'none'; }
+  if (state.seenUpdate !== UPD_VER) {
+    state.seenUpdate = UPD_VER;
+    writeSave();
+  }
+}
+
+// ==================== 🏅 成就 ====================
+const ACH = [
+  // 第2部专属成就。统一用 p2_ 键名，避免第一部旧存档里的同名成就冒充已解锁。
+  { k: 'p2_first_blood',  ico: '🩸', nm: '第一滴血',   cond: '首次击杀任意敌人' },
+  { k: 'p2_first_clear',  ico: '🏁', nm: '初战告捷',   cond: '首次通关任意一关' },
+  { k: 'p2_forest_walker', ico: '🌲', nm: '林海行者',  cond: '通关第 1～3 关' },
+  { k: 'p2_crownfall',    ico: '👑', nm: '叛王伏诛',   cond: '通关第 8 关，击败黄铜叛王·维克托' },
+  { k: 'p2_branch_burn',  ico: '🍂', nm: '焚枝成烬',   cond: '击败第 9 关的小 BOSS「焚枝」' },
+  { k: 'p2_root_end',     ico: '🗿', nm: '根系的尽头', cond: '通关第 10 关，击败守门石像' },
+  { k: 'p2_rift_mender',  ico: '🌌', nm: '裂隙缝合者', cond: '通关第 11 关，封上歪星人裂隙' },
+  { k: 'p2_moon_seal',    ico: '🌳', nm: '月陨封印',   cond: '通关第 12 关，击败堕誓圣树·伊尔瓦' },
+  { k: 'p2_all_peace',    ico: '🏆', nm: '全境平定',   cond: '通关全部 12 关' },
+  { k: 'p2_star_first',   ico: '⭐', nm: '三星初现',   cond: '任意一关获得 3 星' },
+  { k: 'p2_star_12',      ico: '✨', nm: '星光十二',   cond: '累计获得 12 颗星' },
+  { k: 'p2_star_24',      ico: '💫', nm: '星辉二十四', cond: '累计获得 24 颗星' },
+  { k: 'p2_star_36',      ico: '🌟', nm: '群星归位',   cond: '累计获得 36 颗星' },
+  { k: 'p2_codex30',      ico: '📖', nm: '见多识广',   cond: '怪物图鉴收录 30 种怪物' },
+  { k: 'p2_codex62',      ico: '🧬', nm: '万物图鉴',   cond: '怪物图鉴收录全部 62 种怪物' },
+  { k: 'p2_tower_all',    ico: '🏰', nm: '塔的百科',   cond: '解锁全部 10 种防御塔的图鉴' },
+  { k: 'p2_first_orders', ico: '🤺', nm: '初次调兵',   cond: '首次实际部署月刃突击队' },
+  { k: 'p2_moonwrath_first', ico: '🌙', nm: '月怒初鸣', cond: '首次释放「月光之怒」' },
+  { k: 'p2_hero6',        ico: '💪', nm: '英雄初成',   cond: '单局内艾利丹升到 6 级' },
+  { k: 'p2_hero11',       ico: '👑', nm: '英雄巅峰',   cond: '单局内艾利丹升到 11 级' },
+  { k: 'p2_execute3',     ico: '🗡️', nm: '月刃裁决',   cond: '单局内用近战处决消灭 3 个敌人' },
+  { k: 'p2_reinf3',       ico: '⚔️', nm: '挡我者死',   cond: '同一次月刃突击队部署中合计击杀 3 个敌人' },
+  { k: 'p2_fouritems',    ico: '🎒', nm: '四宝齐出',   cond: '单局内使用过全部 4 种道具各至少一次' },
+  { k: 'p2_five_towers',  ico: '🎨', nm: '塔的艺术家', cond: '单局内同时拥有 5 种不同防御塔' },
+  { k: 'p2_kills100',     ico: '💯', nm: '百人斩',     cond: '单局内击杀 100 个敌人' },
+  { k: 'p2_kills1000',    ico: '⚔️', nm: '千人斩',     cond: '单局内击杀 1000 个敌人' },
+  { k: 'p2_no_leak',      ico: '🛡️', nm: '铜墙铁壁',   cond: '全程不漏怪、以满生命通关任意一关' },
+  { k: 'p2_few4',         ico: '🎯', nm: '极简主义',   cond: '整关累计建造不超过 4 座塔并通关' },
+  { k: 'p2_no_aid',       ico: '🙅', nm: '自力更生',   cond: '整关不使用援兵、月光之怒和任何道具并通关' },
+  { k: 'p2_no_pod',       ico: '🌱', nm: '绝不发芽',   cond: '击败伊尔瓦，且全程摘除所有种荚、无一枚孵化' },
+];
+
+const ACH_KEYS = new Set(ACH.map(x => x.k));
+
+function achState() { if (!state.ach) state.ach = {}; return state.ach; }
+function achGot(k) { return !!achState()[k]; }
+
+// 从存档推导（无需关卡内统计的部分）
+function achDerive() {
+  const a = achState();
+  const st = state.stars || {};
+  const total = totalStars();
+  const cleared = clearedCount();
+  let changed = false;
+  const give = (k, ok) => { if (ok && !a[k]) { a[k] = 1; changed = true; } };
+
+  give('p2_first_clear', cleared >= 1);
+  give('p2_forest_walker', cleared >= 3);
+  give('p2_crownfall', cleared >= 8);
+  give('p2_branch_burn', cleared >= 9);
+  give('p2_root_end', cleared >= 10);
+  give('p2_rift_mender', cleared >= 11);
+  give('p2_moon_seal', cleared >= 12);
+  give('p2_all_peace', cleared >= 12);
+  give('p2_star_first', Object.keys(st).some(k => st[k] >= 3));
+  give('p2_star_12', total >= 12);
+  give('p2_star_24', total >= 24);
+  give('p2_star_36', total >= 36);
+  // 10 种塔的图鉴解锁等级依次为 0/0/0/0/1/2/3/4/6/7，通关第 7 关后全部可见。
+  give('p2_tower_all', cleared >= 7);
+  if (state.seen && CODEX && CODEX.enemies) {
+    const seenN = CODEX.enemies.filter(m => state.seen[m.key]).length;
+    give('p2_codex30', seenN >= 30);
+    give('p2_codex62', seenN >= CODEX.enemies.length);
+  }
+
+  if (changed) writeSave();
+  return changed;
+}
+
+function achRender() {
+  const body = document.getElementById('achBody');
+  if (!body) return;
+  achDerive();
+  const a = achState();
+  document.getElementById('acAll').textContent = ACH.length;
+  document.getElementById('acGot').textContent = ACH.filter(x => a[x.k]).length;
+  body.innerHTML = ACH.map(x => {
+    const got = !!a[x.k];
+    return '<div class="ac-card ' + (got ? 'got' : 'lock') + '">' +
+      '<div class="ac-ico">' + (got ? x.ico : '🔒') + '</div>' +
+      '<div class="ac-info"><div class="ac-nm">' + (got ? x.nm : '？？？') + '</div>' +
+      '<div class="ac-cond">' + x.cond + '</div></div></div>';
+  }).join('');
+}
+
+function achOpen() { document.getElementById('ach').classList.add('show'); achRender(); }
+function achClose() { document.getElementById('ach').classList.remove('show'); }
+
+// ==================== 🎚️ 难度 ====================
+const DIFF_NAME = { easy: '简单', normal: '正常', hard: '困难' };
+function diffNow() { return state.diff || 'normal'; }
+function diffApplyUI() {
+  const cur = diffNow();
+  document.querySelectorAll('.diff-btn').forEach(b => {
+    b.classList.toggle('on', b.dataset.d === cur);
+  });
+}
+function diffSet(d) {
+  if (!DIFF_NAME[d]) return;
+  state.diff = d;
+  writeSave();
+  diffApplyUI();
+  toast('🎚️ 难度：' + DIFF_NAME[d] + (d === 'normal' ? '' : '（怪物血/伤 ' + (d === 'easy' ? '75% / 80%' : '125% / 120%') + '）'));
+}
+
+// ==================== 🌙 月辉刻印 ====================
+const P2MARKS = window.P2MARKS;
+const MARK_META = P2MARKS.META, MARK_GROUPS = P2MARKS.GROUPS, UPG_KEYS = P2MARKS.keys;
+function upgState() {
+  if (!state.marks || typeof state.marks !== 'object') state.marks = {};
+  P2MARKS.keys.forEach(k => { let v = parseInt(state.marks[k],10)||0; const max = (MARK_META.find(x=>x.k===k)||MARK_GROUPS.find(x=>x.k===k)).tiers.length; state.marks[k] = Math.max(0, Math.min(max,v)); });
+  return state.marks;
+}
+function upgSpent() { const u=upgState(); let n=0; [...MARK_META,...MARK_GROUPS].forEach(gr=>{for(let i=0;i<u[gr.k];i++)n+=gr.tiers[i].cost;}); return n; }
+function upgTotalStars() { return totalStars(); }
+function upgAvail() { return Math.max(0, upgTotalStars() - upgSpent()); }
+function markCostText(gr) { return gr.tiers.map(t=>t.cost).join(' / '); }
+function upgRender() {
+  const body=document.getElementById('upBody'); if(!body) return;
+  const u=upgState(), avail=upgAvail();
+  document.getElementById('upAvail').textContent=avail; document.getElementById('upTotal').textContent=upgTotalStars();
+  const card=(gr,compact)=>{
+    let h='<section class="mk-card '+(compact?'mk-tower':'mk-class')+'" data-group="'+gr.k+'"><div class="mk-card-head"><div class="mk-card-name">'+gr.icon+' '+gr.name+' <small>'+gr.sub+'</small></div><div class="mk-card-cost">'+markCostText(gr)+' ⭐</div></div><div class="mk-levels">';
+    gr.tiers.forEach((t,i)=>{const done=i<u[gr.k], next=i===u[gr.k], can=next&&avail>=t.cost; const cls=done?'done':next?(can?'next':'locked'):'locked';
+      h+='<div class="mk-node '+cls+'" data-k="'+gr.k+'" data-i="'+i+'"><div class="mk-node-top"><b>Lv.'+(i+1)+' '+(done?'<i>✓</i> ':'')+t.nm+'</b><span>'+(done?'已刻印':t.cost+' ⭐')+'</span></div><div class="mk-desc">'+t.desc+'</div></div>';
+    });
+    return h+'</div></section>';
+  };
+  let h='<div class="mk-section-title">五系防御塔 <span>同系共享刻印 · 每系 Lv.1 + Lv.2</span></div><div class="mk-towers">'+MARK_META.map(g=>card(g,true)).join('')+'</div>';
+  h+='<div class="mk-section-title">英雄与援兵 <span>三系独立成长</span></div><div class="mk-classes">'+MARK_GROUPS.map(g=>card(g,false)).join('')+'</div>';
+  body.innerHTML=h;
+  body.querySelectorAll('.mk-node').forEach(el=>el.addEventListener('click',()=>upgBuy(el.dataset.k,parseInt(el.dataset.i,10))));
+}
+function upgBuy(k,idx){
+  const u=upgState(), gr=[...MARK_META,...MARK_GROUPS].find(x=>x.k===k); if(!gr) return;
+  if(idx!==u[k]) return;
+  const cost=gr.tiers[idx].cost; if(upgAvail()<cost){toast('⭐ 星星不够，还差 '+(cost-upgAvail())+' 颗');return;}
+  u[k]++; writeSave(); upgRender();
+  toast('🌙 已刻印：'+gr.tiers[idx].nm);
+}
+function upgReset(){
+  const u=upgState(), spent=upgSpent(); if(!spent){toast('还没有刻印任何月辉强化');return;}
+  if(!confirm('重置全部月辉刻印？将全额返还 '+spent+' 颗星星。')) return;
+  UPG_KEYS.forEach(k=>{u[k]=0;}); writeSave(); upgRender(); toast('↺ 已重置月辉刻印，返还 '+spent+' 颗星星');
+}
+function upgOpen(){document.getElementById('upg').classList.add('show');upgRender();}
+function upgClose(){document.getElementById('upg').classList.remove('show');}
+
+// ==================== 📖 图鉴 ====================
+
+const CODEX = {
+ "towers": [
+  {
+   "key": "moonbow",
+   "name": "月弓塔",
+   "emoji": "🏹",
+   "cost": 90,
+   "role": "物理 · 单体",
+   "range": [
+    3,
+    3.2,
+    3.4,
+    3.6
+   ],
+   "introLv": 0,
+   "stats": [
+    "伤害 7-10 → 9-13（物理）",
+    "攻速 0.90 → 0.65 秒"
+   ],
+   "desc": "造价低廉的基础输出塔，可主动对空。升级后射程、伤害与攻速稳步提升，适合从开局一直用到后期。",
+   "skills": [
+    {
+     "name": "连珠箭",
+     "desc": "每第6次齐射追加一轮齐射；Lv.2缩至每第4次",
+     "cost": 250
+    },
+    {
+     "name": "月痕",
+     "desc": "箭矢附加月痕3秒：受伤+12%/18%/25%",
+     "cost": 300
+    }
+   ]
+  },
+  {
+   "key": "barracks",
+   "name": "精灵兵营",
+   "emoji": "🛡️",
+   "cost": 110,
+   "role": "拦截 · 士兵",
+   "range": [
+    2,
+    2,
+    2.5,
+    2.5
+   ],
+   "introLv": 0,
+   "stats": [
+    "士兵生命 95 → 260",
+    "士兵近战 6-9 → 17-25（物理）",
+    "士兵攻速 1 秒",
+    "士兵护甲 10% → 25%",
+    "Lv.2 起射箭 6-9 → 10-15（可对空）"
+   ],
+   "desc": "兵营本身不攻击，会派出士兵上前拦住地面敌人。士兵可以抗伤、近战，升到 Lv.2 后还能射箭对空。",
+   "skills": [
+    {
+     "name": "风行步",
+     "desc": "移速+25%；近战20%/30%概率完全闪避",
+     "cost": 260
+    },
+    {
+     "name": "月泉祝福",
+     "desc": "脱战回血+6/秒；血量<30%获3秒40%减伤（冷却12秒）",
+     "cost": 280
+    }
+   ]
+  },
+  {
+   "key": "arcane",
+   "name": "秘法塔",
+   "emoji": "💫",
+   "cost": 120,
+   "role": "魔法 · 多目标",
+   "range": [
+    2.2,
+    2.6,
+    3,
+    3.5
+   ],
+   "introLv": 0,
+   "stats": [
+    "伤害 11-17 → 22-32（魔法）",
+    "攻速 1.40 → 1.20 秒",
+    "同时攻击 2 → 3 个目标"
+   ],
+   "desc": "驱使 2 颗法球自动追击不同目标，升级到后期可同时操控 3 颗。适合处理成群的敌人，可主动对空。",
+   "skills": [
+    {
+     "name": "回响炸裂",
+     "desc": "命中爆炸：周围0.6格溅射主伤害30%/45%",
+     "cost": 280
+    },
+    {
+     "name": "引力法核",
+     "desc": "每颗命中使敌人移速-15%/-22%（持续1秒）",
+     "cost": 300
+    }
+   ]
+  },
+  {
+   "key": "boulder",
+   "name": "投石塔",
+   "emoji": "🪨",
+   "cost": 110,
+   "role": "物理 · 范围",
+   "range": [
+    2.2,
+    2.6,
+    3,
+    3.4
+   ],
+   "introLv": 0,
+   "stats": [
+    "伤害 14-20 → 92-118（物理）",
+    "攻速 2.60 → 2.30 秒",
+    "溅射半径 1.2 → 1.5 格"
+   ],
+   "desc": "投出巨石进行范围打击，专门对付扎堆的怪群。升级后单发伤害大幅提升，适合放在拐角与长直道。",
+   "skills": [
+    {
+     "name": "滚石",
+     "desc": "每第6次掷出巨滚石：沿路径碾压，2倍/3倍伤害+击退1格",
+     "cost": 300
+    },
+    {
+     "name": "碎石破甲",
+     "desc": "溅射+0.3格；命中敌人护甲-15%/-25%，持续3秒",
+     "cost": 280
+    }
+   ]
+  },
+  {
+   "key": "laurel",
+   "name": "月桂圣坛",
+   "emoji": "⚜️",
+   "cost": 130,
+   "role": "光环 · 辅助",
+   "range": [
+    2,
+    2.5,
+    3,
+    3.5
+   ],
+   "introLv": 1,
+   "stats": [
+    "敌人移速 -20% → -30%",
+    "士兵 / 艾利丹 / 月刃伤害 +20% → +30%"
+   ],
+   "desc": "圣坛本身不攻击。它会减慢光环内敌人的速度，并提高光环内士兵、艾利丹与月刃的伤害；同类光环只取最高，不叠加。",
+   "skills": [
+    {
+     "name": "荆棘领域",
+     "desc": "光环内敌人移速-20%/-30%（减速领域）",
+     "cost": 280
+    },
+    {
+     "name": "战旗激励",
+     "desc": "光环内士兵/艾利丹/月刃伤害+20%/+30%",
+     "cost": 300
+    }
+   ]
+  },
+  {
+   "key": "shield",
+   "name": "飞盾塔",
+   "emoji": "🪃",
+   "cost": 110,
+   "role": "物理 · 链式",
+   "range": [
+    2.5,
+    2.8,
+    3.1,
+    3.4
+   ],
+   "introLv": 2,
+   "stats": [
+    "伤害 16-24 → 58-76（物理）",
+    "攻速 1.70 → 1.40 秒",
+    "每跳衰减；满级共可弹射 5 个目标"
+   ],
+   "desc": "掷出的月盾会在多个敌人之间弹射并逐跳衰减，可对空。升级提高伤害、攻速与弹射效果，适合怪群密集的路口。",
+   "skills": [
+    {
+     "name": "盾击震荡",
+     "desc": "每第5次掷盾：首个目标眩晕1/1.4秒+额外30",
+     "cost": 250
+    },
+    {
+     "name": "链盾展开",
+     "desc": "弹射目标+1/+2，每跳衰减改善为×0.75/×0.8（满级共弹5个）",
+     "cost": 300
+    }
+   ]
+  },
+  {
+   "key": "starfall",
+   "name": "星坠塔",
+   "emoji": "🌠",
+   "cost": 170,
+   "role": "魔法 · 范围",
+   "range": [
+    2.8,
+    3.1,
+    3.4,
+    3.7
+   ],
+   "introLv": 3,
+   "stats": [
+    "伤害 28-38 → 80-104（魔法）",
+    "攻速 1.75 → 1.55 秒"
+   ],
+   "desc": "召唤天陨轰击地面目标区域，造成魔法范围伤害；普攻本身就能打一片，但不能对空。升级后伤害、射程与落星频率都会提升。",
+   "skills": [
+    {
+     "name": "蓄星",
+     "desc": "每攻击2次，第三下必定强化为巨大陨星：半径1.2格、70~90魔法伤害、命中眩晕0.8秒（普攻天陨本身是范围伤）",
+     "cost": 300
+    },
+    {
+     "name": "黑洞残响",
+     "desc": "每颗陨星落点留下微型黑洞1/2秒：范围内敌人减速20%/30%，且每秒向落点拖拽0.25格（沿路径前移聚怪）",
+     "cost": 250
+    }
+   ]
+  },
+  {
+   "key": "goldmine",
+   "name": "金矿场",
+   "emoji": "⛏️",
+   "cost": 180,
+   "role": "经济 · 辅助",
+   "range": [
+    2,
+    2.2,
+    2.4,
+    2.6
+   ],
+   "introLv": 4,
+   "stats": [
+    "产金 3 → 9 💰 / 每 4 秒",
+    "震地伤害 6 → 16",
+    "震地范围 2.2 → 2.8 格",
+    "矿工 3 → 4 名 · 存活 22 → 26 秒"
+   ],
+   "desc": "不直接攻击。每 4 秒产出一次金币，产金时还会震伤并减速附近的地面敌人；解锁矿工后，会定期派出矿工协助拦截。",
+   "skills": [
+    {
+     "name": "晃动地面",
+     "desc": "每次产金都会震地：范围内地面敌人受到震击伤害并被减速25%；升到2级范围+0.4格、减速35%",
+     "cost": 240
+    },
+    {
+     "name": "矿工队",
+     "desc": "解锁矿工：开战后每8秒从矿区附近的路面冒出1名矿工替你拦路。Lv1：3只·22秒·5-8伤；Lv2：4只·26秒·8-12伤",
+     "cost": 260
+    }
+   ]
+  },
+  {
+   "key": "druid",
+   "name": "德鲁伊兽穴",
+   "emoji": "🐾",
+   "cost": 150,
+   "role": "召唤 · 拦截",
+   "range": [
+    2,
+    2,
+    2.5,
+    2.5
+   ],
+   "introLv": 6,
+   "stats": [
+    "双狼生命 100 → 265（每只）",
+    "双狼伤害 11-15 → 23-31（物理）",
+    "双狼攻速 0.80 → 0.70 秒",
+    "双狼护甲 15% → 30%"
+   ],
+   "desc": "兽穴本体不攻击，开战后放出双狼自动追咬地面敌人。解锁技能后可以召唤巨熊，并周期性进入月夜狂化。",
+   "skills": [
+    {
+     "name": "巨熊召唤",
+     "desc": "Lv.1召唤550血巨熊（36~50伤+每5秒震地26~38物理&击退0.5格）；Lv.2强化为800血/50~68伤/震地38~55",
+     "cost": 260
+    },
+    {
+     "name": "月夜狂化",
+     "desc": "每24秒自动狂化6秒：狼攻速+35%/+50%、狼伤害+15%/+25%，熊伤害+25%/+40%、震地CD 5→4/3秒",
+     "cost": 280
+    }
+   ]
+  },
+  {
+   "key": "mech",
+   "name": "铁砧-07 重装机甲",
+   "emoji": "🦿",
+   "cost": 380,
+   "role": "重装 · 可移动",
+   "range": [
+    2.2,
+    2.3,
+    2.4,
+    2.5
+   ],
+   "introLv": 7,
+   "stats": [
+    "机甲生命 1800 → 3000（物理减伤 30%）",
+    "近战伤害 14-20 → 40-52（物理）",
+    "攻速 0.45 → 0.36 秒",
+    "移速 1.4 格/秒 · 每次最多拦截 2 个地面敌人"
+   ],
+   "desc": "占塔位但可以走位的重装机甲，能拦住地面敌人并跳向敌群震击。阵亡后会自动重返战场；技能提供全图追踪导弹与应急自修。全场最多同时存在 2 台。",
+   "skills": [
+    {
+     "name": "追踪导弹",
+     "desc": "解锁【追踪导弹】：自动发射，冷却一好就打。每次 3 枚（机甲升到Lv4为5枚）追踪导弹，全图锁定离基地最近的敌人：单发120~180物理，爆炸半径0.9格，无视50%物甲，可打飞行；冷却14秒（Lv4 12秒）；发射时停顿0.6秒。",
+     "cost": 420
+    },
+    {
+     "name": "应急装甲",
+     "desc": "每15秒（Lv.2 10秒）自动修复12%最大生命；血量低于30%时修复量翻倍。",
+     "cost": 350
+    }
+   ]
+  }
+ ],
+ "enemies": [
+  {
+   "key": "spore",
+   "name": "孢子兽",
+   "emoji": "🍄",
+   "introLv": 0,
+   "hp": 160,
+   "bounty": 13,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.2,
+   "damage": [
+    10,
+    16
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 15,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "被歪星孢子寄生的森林野兽，成群结队，靠数量取胜。"
+  },
+  {
+   "key": "scorp",
+   "name": "歪星侦察蝎",
+   "emoji": "🦂",
+   "introLv": 0,
+   "hp": 210,
+   "bounty": 18,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.6,
+   "damage": [
+    12,
+    20
+   ],
+   "directDamage": true,
+   "physDef": 0.25,
+   "magDef": 0,
+   "expReward": 20,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "母舰残骸放出的机械侦察单位，装甲外壳物理减伤25%——月弓塔打得动，纯物理阵容会有点硌牙（暗示补秘法塔）。"
+  },
+  {
+   "key": "beetle",
+   "name": "菌壳甲虫",
+   "emoji": "🪲",
+   "introLv": 0,
+   "hp": 270,
+   "bounty": 23,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 0.8,
+   "damage": [
+    14,
+    22
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.3,
+   "expReward": 25,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "甲虫外壳被菌丝包裹硬化成\"菌甲\"，能吸收魔力（魔甲30%）——秘法塔打它如隔靴搔痒，月弓塔/投石塔是它的天敌。"
+  },
+  {
+   "key": "lizard",
+   "name": "孢子蜥蜴",
+   "emoji": "🦎",
+   "introLv": 0,
+   "hp": 140,
+   "bounty": 20,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1,
+   "damage": [
+    6,
+    10
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 22,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "菌丝感染加深后的变异爬行动物。2.5格内站定喷吐孢子（6~10伤害），被近身拦截时改用尾击（5~8伤害）。"
+  },
+  {
+   "key": "bat",
+   "name": "孢子蝠",
+   "emoji": "🦇",
+   "introLv": 1,
+   "hp": 150,
+   "bounty": 18,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.8,
+   "damage": [
+    0,
+    0
+   ],
+   "directDamage": false,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 24,
+   "flying": true,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "初代变异蝙蝠——100年后《孢子迷雾》里那群畜生的祖先。全场最快（1.8格/秒），飞行单位不可被拦截：只有🏹月弓塔/💫秘法塔主动对空（2级兵营弓箭、艾利丹的弓可射，🪨投石溅射可波及，🗡️月刃完全无效）。"
+  },
+  {
+   "key": "boar",
+   "name": "菌化野猪",
+   "emoji": "🐗",
+   "introLv": 1,
+   "hp": 300,
+   "bounty": 22,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.4,
+   "damage": [
+    14,
+    22
+   ],
+   "directDamage": true,
+   "physDef": 0.25,
+   "magDef": 0,
+   "expReward": 30,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【激怒】每损失10%最大血量移速+10%（最多叠6层+60%）——火力不足时越打越疯、拦都拦不住，专治\"刮痧式布防\"。物甲25%。"
+  },
+  {
+   "key": "treant",
+   "name": "腐化树人",
+   "emoji": "🪾",
+   "introLv": 1,
+   "hp": 540,
+   "bounty": 34,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 0.6,
+   "damage": [
+    22,
+    32
+   ],
+   "directDamage": true,
+   "physDef": 0.5,
+   "magDef": 0,
+   "expReward": 48,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "物理重甲慢坦（物甲50%）。物理阵容砍它如砍树，💫秘法塔才是电锯。与🪲菌壳甲虫同期登场，逼你双系混编。"
+  },
+  {
+   "key": "bloom",
+   "name": "腐化花苞",
+   "emoji": "🌼",
+   "introLv": 1,
+   "hp": 320,
+   "bounty": 26,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 0.9,
+   "damage": [
+    6,
+    10
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.6,
+   "expReward": 36,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【孢子光环】周围2.5格内所有友军（含自己）每秒回复18点生命；【爆孢】死亡时原地爆出2只🍄孢子兽（继承路径进度）。法甲60%——放任它等于给全场怪物配了移动血泉，必须优先集火！"
+  },
+  {
+   "key": "worm",
+   "name": "孢囊蠕虫",
+   "emoji": "🐛",
+   "introLv": 1,
+   "hp": 296,
+   "bounty": 24,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.1,
+   "damage": [
+    12,
+    18
+   ],
+   "directDamage": true,
+   "physDef": 0.1,
+   "magDef": 0,
+   "expReward": 32,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【爆孢】死亡瞬间对周围1格内士兵/艾利丹/月刃造成50点真实伤害，并留下菌丝黏液3秒（踏入的我方单位移速-30%）——惩罚\"兵营贴脸堵路\"，记得留缓冲距离！"
+  },
+  {
+   "key": "sporeMortar",
+   "name": "孢炮兽",
+   "emoji": "🦠",
+   "introLv": 2,
+   "hp": 280,
+   "bounty": 32,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 0.7,
+   "damage": [
+    10,
+    16
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.25,
+   "expReward": 42,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【孢子弹幕】射程5格超远程抛射（比所有塔都手长），落点半径1格溅射16~26魔法伤害并附加孢子感染3秒（每秒8点真实伤害）；被贴脸(<1格)时改用尾锤10~16物理。站定炮击不前进，优先瞄准士兵/英雄/月刃——逼你用🗡️月刃背刺或🧝‍♂️艾利丹切后排，纯塔阵会被它磨光士兵。魔甲25%。"
+  },
+  {
+   "key": "gorilla",
+   "name": "菌化巨猿",
+   "emoji": "🦍",
+   "introLv": 2,
+   "hp": 1150,
+   "bounty": 60,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 1.1,
+   "damage": [
+    42,
+    58
+   ],
+   "directDamage": true,
+   "physDef": 0.35,
+   "magDef": 0,
+   "expReward": 95,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【拆营专家】重锤轰击42~58物理，对士兵/英雄/月刃额外+30%；【狂怒】每损失20%血量攻速+15%（最多叠4层+60%），血量<30%时再获移速+0.4格/秒——专拆兵营阵线，越打越疯。物甲35%。漏怪扣2❤️。"
+  },
+  {
+   "key": "samurai",
+   "name": "歪星精英武士",
+   "emoji": "🔱",
+   "introLv": 2,
+   "hp": 1000,
+   "bounty": 65,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 1.3,
+   "damage": [
+    22,
+    32
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.25,
+   "expReward": 100,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【双镰连斩】22~32×2段（每段单独判定护甲，0.8秒/轮）；【旋风斩】每第5次攻击对周围1格内所有我方单位造成50~70物理（惩罚围殴）；【偏斜力场】远程物理攻击25%概率完全落空（月弓箭/飞盾/士兵箭可闪，投石溅射与秘法法球不受影响）。魔甲25%。漏怪扣2❤️。"
+  },
+  {
+   "key": "mech",
+   "name": "歪星战争机甲·残损",
+   "emoji": "🤖",
+   "introLv": 2,
+   "hp": 2600,
+   "bounty": 140,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.55,
+   "damage": [
+    70,
+    100
+   ],
+   "directDamage": true,
+   "physDef": 0.5,
+   "magDef": 0.2,
+   "expReward": 230,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【移动城墙】液压砸击70~100物理（1.2格小范围溅射）；3格内无地面单位拦截时机关炮3连发×14~20物理专清拦截士兵。物甲50%+魔甲20%双甲，必须物法混编。【阶段检修】血量降至75%/50%/25%时原地停滞3秒（无敌），重启后攻速+20%/+40%/+60%——给喘息窗口但越修越疯。免疫英雄🌙处决与击退。漏怪扣3❤️。"
+  },
+  {
+   "key": "python",
+   "name": "腐渊巨蟒",
+   "emoji": "🐍",
+   "introLv": 3,
+   "hp": 4200,
+   "bounty": 180,
+   "lifeCost": 5,
+   "leakText": "漏怪 -5",
+   "speed": 0.9,
+   "damage": [
+    50,
+    70
+   ],
+   "directDamage": true,
+   "physDef": 0.25,
+   "magDef": 0.25,
+   "expReward": 300,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "母舰的基因缝合兽。【蜕皮】血量降至66%/33%时无敌2秒并净化全部负面，随后4秒移速+35%——集火反而触发突进！【毒牙】噬咬附加腐毒（12真伤/秒×4秒），围殴的士兵会被活活毒死。【母巢共鸣】每只在场，全场敌人移速+6%（叠2层）——双蟒同场=全场菌潮加速。双甲25%，免疫击退/处决；但吃眩晕/减速——66%/33%蜕皮时会净化全部负面并突进，集火前想清楚！漏怪扣5❤️。"
+  },
+  {
+   "key": "murgol",
+   "name": "菌皇·穆尔戈",
+   "emoji": "🧌",
+   "introLv": 3,
+   "hp": 10000,
+   "bounty": 0,
+   "lifeCost": 99,
+   "leakText": "进家即败",
+   "speed": 0.4,
+   "damage": [
+    150,
+    200
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 0,
+   "flying": false,
+   "boss": true,
+   "tier": "boss",
+   "tierLabel": "BOSS",
+   "desc": "章节BOSS：被母舰核心寄生的苔背巨兽、谷地守护兽。近战150~200物理AoE(1.2格)；【腐化花瓣】每12秒在面前召唤10只腐化小怪(1.2秒吟唱)；【腐化重拳】每18秒砸地：2.5格内防御塔攻速-50%(8秒)、2格内我方单位受300物理；【暴走】血量<1000移速翻倍(0.4→0.8格/秒)。无赏金无经验，免疫击退/处决/眩晕/减速等一切控制，进家直接失败，BOSS死亡→全场小怪陪葬+立即胜利。"
+  },
+  {
+   "key": "rebel",
+   "name": "叛军步兵",
+   "emoji": "🪖",
+   "introLv": 4,
+   "hp": 250,
+   "bounty": 16,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.1,
+   "damage": [
+    14,
+    22
+   ],
+   "directDamage": true,
+   "physDef": 0.15,
+   "magDef": 0,
+   "expReward": 16,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【Brass军阵】以自身为中心1.5格内，每存活1名其他叛军（任意种类），自身受到的伤害降低3%，最多叠5层（-15%）——成群推进时肉眼可见地硬。物甲15%。"
+  },
+  {
+   "key": "grenadier",
+   "name": "掷弹兵",
+   "emoji": "🧨",
+   "introLv": 4,
+   "hp": 200,
+   "bounty": 22,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1,
+   "damage": [
+    10,
+    16
+   ],
+   "directDamage": true,
+   "physDef": 0.1,
+   "magDef": 0,
+   "expReward": 24,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "射程2.8格站定抛掷炸弹（18~28物理·落点半径0.8格溅射，优先砸向士兵/兽群最密集处），间隔2.0秒；被贴身改用枪托近战10~16。物甲10%。"
+  },
+  {
+   "key": "assassin",
+   "name": "叛军刺客",
+   "emoji": "🥷",
+   "introLv": 4,
+   "hp": 320,
+   "bounty": 20,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 2,
+   "damage": [
+    24,
+    36
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 22,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【闪身】每6秒隐身3秒——隐身期间防御塔/弓箭/士兵/英雄的索敌完全无视它（不可被瞄准，AOE溅射仍可波及）；被拦截或发动近战攻击时破除，拦截期间不再隐身；受到近战攻击时50%概率完全闪避。全场最快地面单位2.0格/秒。"
+  },
+  {
+   "key": "crossbow",
+   "name": "叛军弩手",
+   "emoji": "🎯",
+   "introLv": 4,
+   "hp": 230,
+   "bounty": 17,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.1,
+   "damage": [
+    12,
+    18
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.3,
+   "expReward": 20,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "射程2.8格站定弩击（20~30伤害·间隔0.8秒），被贴身改用匕首12~18。法甲30%——秘法塔打它如隔靴搔痒，月弓塔/投石塔是它的天敌。"
+  },
+  {
+   "key": "cavalry",
+   "name": "黄铜骑兵",
+   "emoji": "🏇",
+   "introLv": 4,
+   "hp": 350,
+   "bounty": 25,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 2.3,
+   "damage": [
+    20,
+    32
+   ],
+   "directDamage": true,
+   "physDef": 0.3,
+   "magDef": 0,
+   "expReward": 0,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【双阶段·单体双血条】骑乘形态：马350血+骑手200血（先扣马血，马血清零当场落马，生成一名200血🪖叛军步兵继承路径与进度续战）；【冲撞】脱战奔行约3格后冲撞就绪，拦截者被撞35~50物理并顶开0.3格（对英雄不顶开）。全场最快2.3格/秒，物甲30%。赏金马25+落马15分两次入账；骑乘冲家扣2❤️、落马步兵扣1❤️；经验55共一次。"
+  },
+  {
+   "key": "alchemist",
+   "name": "炼金术士",
+   "emoji": "🧪",
+   "introLv": 4,
+   "hp": 360,
+   "bounty": 30,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 0.8,
+   "damage": [
+    12,
+    18
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.8,
+   "expReward": 38,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【行进间投药】冷却一好就对射程3.5格内目标掷出腐蚀药剂（间隔2.5秒）：优先士兵/兽群（12真伤/秒×3秒），附近没有士兵则腐蚀防御塔——该塔攻速-25%、持续5秒（可刷新不叠加）；脚步不停，边走边扔。法甲80%——秘法塔几乎打不动，必须用物理阵容或艾利丹处理。"
+  },
+  {
+   "key": "trapper",
+   "name": "捕兽人",
+   "emoji": "🪤",
+   "introLv": 4,
+   "hp": 400,
+   "bounty": 30,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.1,
+   "damage": [
+    20,
+    30
+   ],
+   "directDamage": true,
+   "physDef": 0.2,
+   "magDef": 0,
+   "expReward": 36,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【抛网】每6秒对2.5格内随机一名士兵/狼/熊/月刃抛出捕兽网：定身3秒（不能移动不能攻击）且受伤+25%；对艾利丹不生效定身，改为移速-50%×2秒；范围内无目标则不触发（不空转冷却）。游击单位天敌——狼的疾风奔袭、月刃游走、兵营前压全被它克制。物甲20%。"
+  },
+  {
+   "key": "musketeer",
+   "name": "王室火枪卫",
+   "emoji": "💂",
+   "introLv": 4,
+   "hp": 1100,
+   "bounty": 70,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 0.9,
+   "damage": [
+    0,
+    0
+   ],
+   "directDamage": false,
+   "physDef": 0.3,
+   "magDef": 0,
+   "expReward": 110,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【三段排枪】射程4格：射程内存在我方地面单位时站定齐射，每2.2秒一轮3发×18~24物理；按威胁优先分配目标（距基地近者优先），满3个不同目标则分散射击，不足3个时允许多发打同一目标（最多3发全打一人）。物甲30%。漏怪扣2❤️。"
+  },
+  {
+   "key": "chopper",
+   "name": "黄铜旋翼机",
+   "emoji": "🚁",
+   "introLv": 4,
+   "hp": 900,
+   "bounty": 75,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 1.4,
+   "damage": [
+    0,
+    0
+   ],
+   "directDamage": false,
+   "physDef": 0.2,
+   "magDef": 0.2,
+   "expReward": 115,
+   "flying": true,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "飞行单位（不可拦截）：【俯冲扫射】靠近士兵2.5格内悬停扫射，每0.1秒7伤害·至多3个地面目标。对空规则：仅🏹月弓塔/💫秘法塔/🪃飞盾塔主动对空，2级兵营弓箭与艾利丹弓箭可射，🪨投石溅射可波及；地面近战（兵营/狼/熊/月刃）完全无效。双甲20%。漏怪扣2❤️。"
+  },
+  {
+   "key": "landship",
+   "name": "蒸汽装甲车「陆行舰」",
+   "emoji": "🚂",
+   "introLv": 4,
+   "hp": 2940,
+   "bounty": 150,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.5,
+   "damage": [
+    42,
+    58
+   ],
+   "directDamage": true,
+   "physDef": 0.3,
+   "magDef": 0,
+   "expReward": 260,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【移动堡垒】免疫击退与英雄处决，2940血。【碾压】不受拦截继续前进，每0.6秒对身边1格内我方单位42~58物理；【舰炮】每12秒行进间炮击士兵（主目标40~60+落点1格溅射60%），不停滞；【锅炉过载】血量<25%触发一次：移速0.5→0.65、攻速+30%，但锅炉自损12真伤/秒直至死亡——拖住它就赢了。物甲30%。漏怪扣3❤️。"
+  },
+  {
+   "key": "clockwork",
+   "name": "发条步兵",
+   "emoji": "⚙️",
+   "introLv": 5,
+   "hp": 380,
+   "bounty": 20,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1,
+   "damage": [
+    16,
+    24
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 22,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【发条核心】受到的单次伤害最多为自身最大生命的25%（95点封顶）——投石巨石、星坠陨星、月光之怒这类一发入魂砸在发条齿轮上钝得不行；真实伤害无视封顶（腐蚀dot/黑洞/焦油自焚照单全收）。被多段快攻克制：月弓连珠、飞盾链式弹射、秘法多法球、士兵双刃——段数才是拆发条的正确方式。"
+  },
+  {
+   "key": "falcon",
+   "name": "黄铜猎鹰",
+   "emoji": "🦅",
+   "introLv": 5,
+   "hp": 270,
+   "bounty": 18,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 2.1,
+   "damage": [
+    0,
+    0
+   ],
+   "directDamage": false,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 20,
+   "flying": true,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【俯冲啄击】路过士兵群时每3秒对路径1.5格内随机一名我方单位俯冲15~20物理，随后拉升继续赶路——路过啄一口就走，不停留不纠缠。全场最快飞行2.1格/秒，不可拦截，双甲0。廉价高速空军，逼你维持对空编制（月弓/秘法/飞盾）不断线。"
+  },
+  {
+   "key": "apprentice",
+   "name": "烟火学徒",
+   "emoji": "🎆",
+   "introLv": 5,
+   "hp": 260,
+   "bounty": 22,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1,
+   "damage": [
+    8,
+    12
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.2,
+   "expReward": 24,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【烟花弹】射程3格：12~18物理+半径0.7格溅射，爆炸后喷出5片扇形弹片（各飞1格·10~12伤害）；攻击间隔2秒，开火后坐力后退0.5格。每第3发升级为「礼花火弹」：半径1.2格、26~36物理，且烟花与弹片落点留下火焰地带3秒（站上每秒10伤）——礼花弹后座震得自己僵直0.5秒。法甲20%。庆典烟花队被维克托征调上前线的荒诞。"
+  },
+  {
+   "key": "spy",
+   "name": "双面间谍",
+   "emoji": "🎭",
+   "introLv": 5,
+   "hp": 420,
+   "bounty": 40,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.2,
+   "damage": [
+    24,
+    36
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 45,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【谎言面纱】开场伪装成我方精灵士兵（🧝‍♀️）——防御塔/单位索敌完全无视它，直到走过路径50%撕下面具：🎭现形+移速永久+0.4格/秒直扑基地。现形前不入图鉴，现形瞬间才解锁。现形时贴身（1格内）的士兵触发【背刺】：立即受60真实伤害。"
+  },
+  {
+   "key": "knight",
+   "name": "蒸汽骑士",
+   "emoji": "🦾",
+   "introLv": 5,
+   "hp": 1200,
+   "bounty": 80,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 1.2,
+   "damage": [
+    42,
+    56
+   ],
+   "directDamage": true,
+   "physDef": 0.85,
+   "magDef": 0,
+   "expReward": 120,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【钢筋手臂】不被拦截时用手臂当掩护武器：物甲85%；被拦截时手臂用于战斗，物甲归0（魔甲恒0）。【一拳超人！】25%概率一拳秒杀一名士兵/狼/熊/雇佣兵（对艾利丹改为100伤害）。维克托的决斗冠军，半条右臂是外露的蒸汽义肢。"
+  },
+  {
+   "key": "bearer",
+   "name": "军号旗手",
+   "emoji": "📯",
+   "introLv": 5,
+   "hp": 960,
+   "bounty": 75,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 1.1,
+   "damage": [
+    16,
+    24
+   ],
+   "directDamage": true,
+   "physDef": 0.2,
+   "magDef": 0,
+   "expReward": 110,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【战歌光环】每隔10秒吹号：半径4格内敌人抗性+10%、移速+10%，持续3秒（多旗手不叠加）。【旗开得胜】死亡瞬间吹响总攻号：周围敌人抗性/攻速/移速+15%，持续4秒（一次性，多旗手死亡可刷新不可叠加）。物甲20%。光环辅精英——先杀旗手还是先杀输出的优先级抉择，死亡惩罚逼你提前处理。"
+  },
+  {
+   "key": "elephant",
+   "name": "战象「铁牙」",
+   "emoji": "🐘",
+   "introLv": 5,
+   "hp": 5000,
+   "bounty": 220,
+   "lifeCost": 5,
+   "leakText": "漏怪 -5",
+   "speed": 0.4,
+   "damage": [
+    70,
+    95
+   ],
+   "directDamage": true,
+   "physDef": 0.2,
+   "magDef": 0.2,
+   "expReward": 400,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【象背射手】背篓两名弓箭手：每1.5秒各射一箭（15~22物理·射程3.5格），优先索敌士兵/雇佣兵，自动分配两个不同目标。【象牙横扫】70~95物理（1.2格·1.2秒/击）。【战争践踏】每15秒跺脚：2格内所有我方单位60~90物理+眩晕1秒（艾利丹减半0.5秒）。物魔双甲20%，免疫击退/处决，吃减速/眩晕。移动要塞——正面硬得离谱，践踏逼你别把士兵全堆在象脚下。"
+  },
+  {
+   "key": "furnace",
+   "name": "步行锅炉「熔炉行者」",
+   "emoji": "🏭",
+   "introLv": 5,
+   "hp": 3350,
+   "bounty": 160,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.45,
+   "damage": [
+    60,
+    80
+   ],
+   "directDamage": true,
+   "physDef": 0.1,
+   "magDef": 0.4,
+   "expReward": 280,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【重锤】60~80物理+1.2格小溅射。【熔渣喷发】每8秒对最近防御塔喷熔渣：该塔燃烧停摆4秒；3格内有士兵/英雄则改喷单位（灼烧20真伤/秒×3秒）。【锅炉殉爆】死亡爆炸：1.5格内我方单位100~140物理，并留下熔岩地面4秒（踏入每秒15真伤）。物甲10%魔甲40%，免疫击退/处决。慢，不追人，但走到哪烧到哪——逼你出门拦在半路。"
+  },
+  {
+   "key": "vatbeast",
+   "name": "培养皿产物·畸变体",
+   "emoji": "🧟",
+   "introLv": 6,
+   "hp": 2600,
+   "bounty": 140,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.45,
+   "damage": [
+    60,
+    85
+   ],
+   "directDamage": true,
+   "physDef": 0.25,
+   "magDef": 0.15,
+   "expReward": 260,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "培养皿里\"种\"出来的大怪：2600血、慢速、60~85伤害。要么花200金把皿炸了，要么等它出来硬扛。漏怪扣3❤️。"
+  },
+  {
+   "key": "scientist",
+   "name": "邪恶疯狂科学家",
+   "emoji": "🧙‍♂️",
+   "introLv": 6,
+   "hp": 900,
+   "bounty": 68,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 0.95,
+   "damage": [
+    30,
+    44
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.7,
+   "expReward": 110,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "【催化血清】每10秒为2.5格内最多3名敌人附加5秒增益：移速+30%、攻速+25%（身上冒绿泡）。物甲0%/魔甲70%——法术几乎打不动，必须靠物理塔。漏怪扣2❤️。"
+  },
+  {
+   "key": "victor",
+   "name": "黄铜叛王·维克托",
+   "emoji": "🤴",
+   "introLv": 7,
+   "hp": 7000,
+   "bounty": 500,
+   "lifeCost": 20,
+   "leakText": "漏怪 -20",
+   "speed": 0.6,
+   "damage": [
+    85,
+    115
+   ],
+   "directDamage": true,
+   "physDef": 0.25,
+   "magDef": 0.3,
+   "expReward": 300,
+   "flying": false,
+   "boss": true,
+   "tier": "boss",
+   "tierLabel": "BOSS",
+   "desc": "【黄铜叛王】7000血 · 物甲25%/魔甲30% · 移速0.6格/秒。单体斩击85~115、1.15秒一刀，一刀砍掉Lv4精灵兵三分之一。完全免控，只能靠肉体拦；走进大厅直接战败。"
+  },
+  {
+   "key": "golem",
+   "name": "蒸汽魔像",
+   "emoji": "🗿",
+   "introLv": 7,
+   "hp": 7600,
+   "bounty": 700,
+   "lifeCost": 20,
+   "leakText": "漏怪 -20",
+   "speed": 0.33,
+   "damage": [
+    140,
+    185
+   ],
+   "directDamage": true,
+   "physDef": 0.4,
+   "magDef": 0.1,
+   "expReward": 400,
+   "flying": false,
+   "boss": true,
+   "tier": "boss",
+   "tierLabel": "BOSS",
+   "desc": "【蒸汽魔像】7600血 · 物甲40%/魔甲10% · 移速0.33格/秒。双拳砸地140~185、2秒一拳、1.4格AOE，一拳清一片。完全免控，一个人就能拦住它——但那个人会死得很难看。"
+  },
+  {
+   "key": "merged",
+   "name": "黄铜王座",
+   "emoji": "🗿",
+   "introLv": 7,
+   "hp": 11000,
+   "bounty": 0,
+   "lifeCost": 20,
+   "leakText": "漏怪 -20",
+   "speed": 0.21,
+   "damage": [
+    160,
+    210
+   ],
+   "directDamage": true,
+   "physDef": 0.32,
+   "magDef": 0.2,
+   "expReward": 0,
+   "flying": false,
+   "boss": true,
+   "tier": "boss",
+   "tierLabel": "BOSS",
+   "desc": "【🗿+🤴 黄铜王座】11000血 · 物甲32%/魔甲20% · 移速0.21格/秒。王座落锤160~210、1.6秒、1.8格AOE；可拦1人，但被拦时每3秒对2格内所有我方单位造成90~120物理。二阶段只是走得更快。"
+  },
+  {
+   "key": "stoneclone",
+   "name": "石像替身",
+   "emoji": "🗿",
+   "introLv": 7,
+   "hp": 1200,
+   "bounty": 80,
+   "lifeCost": 0,
+   "leakText": "不漏怪",
+   "speed": 0.55,
+   "damage": [
+    45,
+    65
+   ],
+   "directDamage": true,
+   "physDef": 0.25,
+   "magDef": 0.05,
+   "expReward": 60,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "魔像从高台上扔下来的小替身：1200血、物甲25%、移速0.55格/秒，砸地45~65带1.2格AOE。走过去的地方会留下魔焰，出场7秒后开始、每11秒替本体放一次【碎石陨落】（1块，75%威力）。走到基地就化成碎石，不扣心。"
+  },
+  {
+   "key": "grub",
+   "name": "腐芽虫",
+   "emoji": "🐜",
+   "introLv": 8,
+   "hp": 320,
+   "bounty": 20,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.4,
+   "damage": [
+    14,
+    20
+   ],
+   "directDamage": true,
+   "physDef": 0.1,
+   "magDef": 0,
+   "expReward": 18,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "祖树落火里爬出来的芽虫，三只一组行动；同组每死一只，剩下的跑得更快。"
+  },
+  {
+   "key": "moth",
+   "name": "烬影蛾",
+   "emoji": "🦋",
+   "introLv": 8,
+   "hp": 255,
+   "bounty": 25,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.4,
+   "damage": [
+    0,
+    0
+   ],
+   "directDamage": false,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 22,
+   "flying": true,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "不攻击的飞行体，每 10 秒停顿 0.5 秒复制自己；复制体继承当前血量，且不给赏金与经验。"
+  },
+  {
+   "key": "ladybug",
+   "name": "火星瓢虫",
+   "emoji": "🐞",
+   "introLv": 8,
+   "hp": 350,
+   "bounty": 20,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.3,
+   "damage": [
+    18,
+    26
+   ],
+   "directDamage": true,
+   "physDef": 0.15,
+   "magDef": 0,
+   "expReward": 20,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "硬壳小火种，沿途留下火星；死亡时原地炸开一团火。"
+  },
+  {
+   "key": "sapper",
+   "name": "歪星工兵",
+   "emoji": "👾",
+   "introLv": 8,
+   "hp": 400,
+   "bounty": 24,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 1.25,
+   "damage": [
+    20,
+    28
+   ],
+   "directDamage": true,
+   "physDef": 0.1,
+   "magDef": 0.4,
+   "expReward": 24,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "身上绑着能量钉的歪星先遣；死亡后钉子会在 3 秒后炸开。"
+  },
+  {
+   "key": "pod",
+   "name": "孢囊母体",
+   "emoji": "🥚",
+   "introLv": 8,
+   "hp": 1570,
+   "bounty": 92,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 0.7,
+   "damage": [
+    30,
+    45
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.6,
+   "expReward": 80,
+   "flying": false,
+   "boss": false,
+   "tier": "special",
+   "tierLabel": "特殊",
+   "desc": "每 8 秒产 2 只腐芽虫；死亡时喷出 4 只满血的腐芽虫。法甲 60%，用物理打。"
+  },
+  {
+   "key": "frost",
+   "name": "霜星哨兵",
+   "emoji": "🥶",
+   "introLv": 8,
+   "hp": 800,
+   "bounty": 80,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 1,
+   "damage": [
+    34,
+    50
+   ],
+   "directDamage": true,
+   "physDef": 0.3,
+   "magDef": 0.3,
+   "expReward": 70,
+   "flying": false,
+   "boss": false,
+   "tier": "special",
+   "tierLabel": "特殊",
+   "desc": "射程 3 格、无视 30% 物甲、优先打塔。命中防御塔会冻结它；连续命中同一士兵 2 次（英雄/机甲 3 次）会冰冻。"
+  },
+  {
+   "key": "fogpod",
+   "name": "孢雾囊",
+   "emoji": "🌫️",
+   "introLv": 8,
+   "hp": 1600,
+   "bounty": 100,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 0.55,
+   "damage": [
+    0,
+    0
+   ],
+   "directDamage": false,
+   "physDef": 0.1,
+   "magDef": 0.3,
+   "expReward": 85,
+   "flying": true,
+   "boss": false,
+   "tier": "special",
+   "tierLabel": "特殊",
+   "desc": "飞行。身边 2.5 格笼罩孢子雾：塔射程 −30%、命中率 −50%；死亡后雾再留 4 秒。"
+  },
+  {
+   "key": "root",
+   "name": "根须吞噬者",
+   "emoji": "🌿",
+   "introLv": 8,
+   "hp": 1900,
+   "bounty": 115,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.75,
+   "damage": [
+    52,
+    72
+   ],
+   "directDamage": true,
+   "physDef": 0.2,
+   "magDef": 0.5,
+   "expReward": 100,
+   "flying": false,
+   "boss": false,
+   "tier": "elite",
+   "tierLabel": "精英",
+   "desc": "每 6 秒捆绑 2 个我方单位 2.5 秒；英雄与机甲捆不住，但会被减速 40%。"
+  },
+  {
+   "key": "char",
+   "name": "焦木行者",
+   "emoji": "🪵",
+   "introLv": 8,
+   "hp": 1750,
+   "bounty": 120,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.6,
+   "damage": [
+    58,
+    80
+   ],
+   "directDamage": true,
+   "physDef": 0.7,
+   "magDef": 0,
+   "expReward": 110,
+   "flying": false,
+   "boss": false,
+   "tier": "elite",
+   "tierLabel": "精英",
+   "desc": "物甲 70%、法甲 0。每次攻击都会在目标脚下留下火焰。"
+  },
+  {
+   "key": "guard",
+   "name": "禁卫遗骸",
+   "emoji": "⚔️",
+   "introLv": 8,
+   "hp": 2100,
+   "bounty": 120,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.62,
+   "damage": [
+    70,
+    95
+   ],
+   "directDamage": true,
+   "physDef": 0.1,
+   "magDef": 0,
+   "expReward": 110,
+   "flying": false,
+   "boss": false,
+   "tier": "elite",
+   "tierLabel": "精英",
+   "desc": "被孢子扶起来的禁卫。场上每死一名遗骸，其余攻速 +10%（最多 +50%）。"
+  },
+  {
+   "key": "flame_treant",
+   "name": "紫焰树灵",
+   "emoji": "🌴",
+   "introLv": 8,
+   "hp": 4000,
+   "bounty": 160,
+   "lifeCost": 4,
+   "leakText": "漏怪 -4",
+   "speed": 0.55,
+   "damage": [
+    66,
+    92
+   ],
+   "directDamage": true,
+   "physDef": 0.3,
+   "magDef": 0.3,
+   "expReward": 150,
+   "flying": false,
+   "boss": false,
+   "tier": "big",
+   "tierLabel": "大怪",
+   "desc": "近战 1.4 格溅射；每 3 秒投一团腐蚀树泥（2.8 格，40 伤害 + 减速 20%）；死亡爆炸 1.8 格 60 真伤。"
+  },
+  {
+   "key": "enforcer",
+   "name": "歪星执刑官",
+   "emoji": "👹",
+   "introLv": 8,
+   "hp": 3400,
+   "bounty": 155,
+   "lifeCost": 4,
+   "leakText": "漏怪 -4",
+   "speed": 0.55,
+   "damage": [
+    98,
+    128
+   ],
+   "directDamage": true,
+   "physDef": 0.5,
+   "magDef": 0,
+   "expReward": 150,
+   "flying": false,
+   "boss": false,
+   "tier": "big",
+   "tierLabel": "大怪",
+   "desc": "每 10 秒获得 200 点护盾，有盾免控；单次伤害超出剩余护盾时，多余部分完全免疫。破盾硬直 1 秒。"
+  },
+  {
+   "key": "branch",
+   "name": "焚枝",
+   "emoji": "🍂",
+   "introLv": 8,
+   "hp": 6000,
+   "bounty": 250,
+   "lifeCost": 5,
+   "leakText": "漏怪 -5",
+   "speed": 0.42,
+   "damage": [
+    95,
+    130
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.3,
+   "expReward": 220,
+   "flying": false,
+   "boss": true,
+   "tier": "miniboss",
+   "tierLabel": "小BOSS",
+   "desc": "祖树烧断的巨枝。血量降到 50% 时断成两截，并抛出 3 片燃烧叶；两截不再分裂。"
+  },
+  {
+   "key": "leech",
+   "name": "腐汁蛭",
+   "emoji": "🪱",
+   "introLv": 9,
+   "hp": 650,
+   "bounty": 70,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 1.75,
+   "damage": [
+    10,
+    16
+   ],
+   "directDamage": true,
+   "physDef": 0,
+   "magDef": 0.2,
+   "expReward": 60,
+   "flying": false,
+   "boss": false,
+   "tier": "special",
+   "tierLabel": "特殊",
+   "desc": "平时不攻击、只往树根冲的快速跑者，可被拦截；被拦住时会喷酸反咬（每秒 10~16 真伤），并使目标中毒：每秒 20 点真伤，持续 3 秒。死亡后原地留下 1.5 格酸液 6 秒：6 伤/秒，且区域内不可建造。"
+  },
+  {
+   "key": "rootbeast",
+   "name": "盘根兽",
+   "emoji": "🪢",
+   "introLv": 9,
+   "hp": 1500,
+   "bounty": 125,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 0.62,
+   "damage": [
+    36,
+    50
+   ],
+   "directDamage": true,
+   "physDef": 0.15,
+   "magDef": 0.2,
+   "expReward": 110,
+   "flying": false,
+   "boss": false,
+   "tier": "elite",
+   "tierLabel": "精英",
+   "desc": "每 13 秒缠住 3.6 格内最近的塔 2.4 秒（塔停摆、连点 2 次可挣断）；附近没塔时缠住最近的单位 1.2 秒，英雄/机甲只减速 25%。缠人时自己也停下。"
+  },
+  {
+   "key": "mushroom",
+   "name": "菌伞投手",
+   "emoji": "☂️",
+   "introLv": 9,
+   "hp": 1200,
+   "bounty": 120,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 0.55,
+   "damage": [
+    24,
+    34
+   ],
+   "directDamage": true,
+   "physDef": 0.15,
+   "magDef": 0.2,
+   "expReward": 105,
+   "flying": false,
+   "boss": false,
+   "tier": "elite",
+   "tierLabel": "精英",
+   "desc": "每 3.5 秒抛一团孢子（射程 2.5 格）：0.75 格溅射 16~22 伤害，落地留 2 秒孢子地（3 伤/秒）；被贴脸时改用伞骨近战。"
+  },
+  {
+   "key": "heart",
+   "name": "腐心苗裔",
+   "emoji": "🫀",
+   "introLv": 9,
+   "hp": 2600,
+   "bounty": 170,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.42,
+   "damage": [
+    48,
+    66
+   ],
+   "directDamage": true,
+   "physDef": 0.2,
+   "magDef": 0.2,
+   "expReward": 150,
+   "flying": false,
+   "boss": false,
+   "tier": "big",
+   "tierLabel": "大怪",
+   "desc": "每次命中给目标叠一层腐蚀（物甲−15%，最多 1 层，持续 4 秒）；死亡爆孢：1.5 格内 24 真伤，该区域 3 秒不可建造；被拦截时 1.0 格溅射。"
+  },
+  {
+   "key": "wraith",
+   "name": "腐化亡魂",
+   "emoji": "👻",
+   "introLv": 9,
+   "hp": 240,
+   "bounty": 0,
+   "lifeCost": 0,
+   "leakText": "不漏怪",
+   "speed": 1.2,
+   "damage": [
+    0,
+    0
+   ],
+   "directDamage": false,
+   "physDef": 0,
+   "magDef": 0,
+   "expReward": 0,
+   "flying": true,
+   "boss": false,
+   "tier": "special",
+   "tierLabel": "特殊",
+   "desc": "怪物死后化成的亡魂，顺着根路飞向树根之管。进入管口会让封印进度短暂停滞（普通1秒/特殊1.5秒/精英2秒/大怪3秒/小BOSS4秒），最大累计停滞10秒。"
+  },
+  {
+   "key": "shellcrab",
+   "name": "霜壳蟹",
+   "emoji": "🦀",
+   "introLv": 10,
+   "hp": 480,
+   "bounty": 22,
+   "lifeCost": 1,
+   "leakText": "漏怪 -1",
+   "speed": 0.9,
+   "damage": [
+    18,
+    26
+   ],
+   "directDamage": true,
+   "physDef": 0.1,
+   "magDef": 0,
+   "expReward": 20,
+   "flying": false,
+   "boss": false,
+   "tier": "normal",
+   "tierLabel": "",
+   "desc": "未被拦截时额外减少 30% 物理伤害；第一次被士兵/英雄/机甲/召唤物拦住时冰壳碎裂，永久失去这份减伤。法术与真实伤害不受影响。"
+  },
+  {
+   "key": "starweaver",
+   "name": "星幕织者",
+   "emoji": "🔮",
+   "introLv": 10,
+   "hp": 1150,
+   "bounty": 85,
+   "lifeCost": 2,
+   "leakText": "漏怪 -2",
+   "speed": 0.6,
+   "damage": [
+    22,
+    30
+   ],
+   "directDamage": true,
+   "physDef": 0.1,
+   "magDef": 0.2,
+   "expReward": 75,
+   "flying": false,
+   "boss": false,
+   "tier": "special",
+   "tierLabel": "特殊",
+   "desc": "每 8 秒给 4 格内最多 3 名友军套上 110 点星幕护盾，持续 5 秒（不叠加）；自己不会给自己套盾。它一死，由它套出的星幕立刻全碎。"
+  },
+  {
+   "key": "mirrorwarden",
+   "name": "霜镜守夜人",
+   "emoji": "🪞",
+   "introLv": 10,
+   "hp": 1550,
+   "bounty": 120,
+   "lifeCost": 3,
+   "leakText": "漏怪 -3",
+   "speed": 0.65,
+   "damage": [
+    44,
+    60
+   ],
+   "directDamage": true,
+   "physDef": 0.2,
+   "magDef": 0.2,
+   "expReward": 110,
+   "flying": false,
+   "boss": false,
+   "tier": "elite",
+   "tierLabel": "精英",
+   "desc": "镜月嘲弄：只要它在某座塔的射程内，该塔的普通攻击优先锁定它（多个时取离塔最近的）。只影响塔的单体索敌；范围溅射、链式弹射、地面持续伤害、士兵/英雄和召唤兽不受影响。"
+  },
+  {
+   "key": "lightwhale",
+   "name": "噬光巨鲸",
+   "emoji": "🐋",
+   "introLv": 10,
+   "hp": 3200,
+   "bounty": 165,
+   "lifeCost": 4,
+   "leakText": "漏怪 -4",
+   "speed": 0.4,
+   "damage": [
+    64,
+    88
+   ],
+   "directDamage": true,
+   "physDef": 0.2,
+   "magDef": 0.25,
+   "expReward": 150,
+   "flying": false,
+   "boss": false,
+   "tier": "big",
+   "tierLabel": "大怪",
+   "desc": "每 10 秒张嘴 2 秒，吞掉打中它的塔类弹道，最多 4 发（吞满提前闭嘴）；闭嘴时每吞 1 发结成 30 点护盾，持续 5 秒。张嘴时被眩晕/击退会呛住打断，本轮不给盾并 4 秒内不能再吞。近战/英雄/召唤兽/地面持续伤害不吞。"
+  },
+  {
+   "key": "starwarden",
+   "name": "星环监军",
+   "emoji": "🪐",
+   "introLv": 10,
+   "hp": 5600,
+   "bounty": 250,
+   "lifeCost": 5,
+   "leakText": "漏怪 -5",
+   "speed": 0.43,
+   "damage": [
+    88,
+    118
+   ],
+   "directDamage": true,
+   "physDef": 0.25,
+   "magDef": 0.3,
+   "expReward": 240,
+   "flying": false,
+   "boss": true,
+   "tier": "miniboss",
+   "tierLabel": "小BOSS",
+   "desc": "星环点将：入场1秒后点选最靠前的普通/特殊/精英敌人为亲卫（不点大怪/小BOSS/自己），亲卫移速与伤害+20%；亲卫活着时监军受伤×0.7。亲卫死→破阵易伤+20%持续5秒、8秒内不能再点将。星环监军死亡时亲卫复原；祭坛射线不受星环减伤/破阵易伤影响。"
+  }
+ ],
+ "hero": {
+  "name": "艾利丹",
+  "emoji": "🧝‍♂️",
+  "title": "月刃与长弓 · 银弦游侠",
+  "stats": [
+   "❤️ 基础生命 370 · 每级 +10%（最高 Lv.11）",
+   "🏹 长弓：20-30 物理 · 4 格射程 · 每 0.90 秒一箭，可对空",
+   "⚔️ 双刃：20-30 物理 · 1 格近战 · 每 0.80 秒一击，可拦截地面敌人",
+   "👟 移速 1.8 格/秒 · 护甲 25%",
+   "💚 脱战 3 秒后，每秒回复 8% 最大生命；阵亡 20 秒后原地复活",
+   "🎯 1 格内有地面敌人时会优先切换双刃近战；否则用长弓远程射击"
+  ],
+  "skills": [
+   {
+    "name": "连珠箭雨",
+    "desc": "开局约 8 秒后首次触发；此后基础间隔 18 秒（随等级缩短），连射 5 支箭（每 5 级 +1 支），自动锁定射程内的敌人。"
+   },
+   {
+    "name": "风行反击",
+    "desc": "遭近身攻击时有 25% 基础概率闪避（每级 +1%）；闪避成功立刻反击，造成 15-20 物理伤害（随等级提高）。"
+   },
+   {
+    "name": "月刃处决",
+    "desc": "每次近战有 4% 基础概率（每级 +0.5%）直接处决目标；BOSS 与标注免疫处决的敌人不受影响。"
+   },
+   {
+    "name": "荆棘之路",
+    "desc": "开局约 12 秒后首次尝试，此后每 20 秒一次：锁定 6 格内的敌人，在其脚下与身后路径铺下 3 格荆棘，持续 7 秒造成伤害。没有目标时不会空放。"
+   },
+   {
+    "name": "月光之怒（主动）",
+    "desc": "冷却 75 秒。点击目标地面，在约 2.5 秒内降下 15 道月光，每道造成 30-40 魔法伤害（随等级提高）。艾利丹倒地时也可以释放。"
+   }
+  ]
+ },
+ "reinforce": {
+  "name": "月刃突击队",
+  "emoji": "🗡️",
+  "hp": 90,
+  "damage": "20-26 物理",
+  "armor": "15%",
+  "speed": "约 2.66 格/秒",
+  "range": "5 格索敌 · 1 格近战拦截",
+  "life": "10 秒",
+  "desc": "第 1 波开始后可用：点击援兵再选择道路附近部署，一次派出两名队员，存活 10 秒，冷却 10 秒。会自动拦截附近的地面敌人，每 0.8 秒攻击一次；当目标正被其他单位拦住时，伤害提高 60%。"
+ }
+};
+
+
+function cxEsc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function cxRangeText(arr) {
+  if (!Array.isArray(arr) || !arr.length) return '';
+  const a = arr[0], b = arr[arr.length - 1];
+  return String(a) === String(b) ? String(a) : a + ' → ' + b;
+}
+function cxDmg(arr) {
+  if (!Array.isArray(arr)) return String(arr == null ? 0 : arr);
+  return arr[0] + '-' + arr[1];
+}
+function cxDef(m) {
+  const p = Math.round((m.physDef || 0) * 100);
+  const g = Math.round((m.magDef || 0) * 100);
+  if (!p && !g) return '';
+  const parts = [];
+  if (p) parts.push('物甲 ' + p + '%');
+  if (g) parts.push('法甲 ' + g + '%');
+  return parts.join('　');
+}
+function cxDmgText(dmg) {
+  if (!Array.isArray(dmg)) return String(dmg || '');
+  const fmt = v => Array.isArray(v) ? v.join('-') : String(v);
+  const a = fmt(dmg[0]), b = fmt(dmg[dmg.length - 1]);
+  return a === b ? a : a + ' → ' + b;
+}
+function cxTowerUnlocked(t) {
+  return (t.introLv === 0) || (clearedCount() >= t.introLv);
+}
+function cxMonsterSeen(m) {
+  if (state.seen && state.seen[m.key]) return true;
+  return (m.introLv || 0) < clearedCount();
+}
+
+function cxRender(tab) {
+  const body = document.getElementById('cxBody');
+  if (!body) return;
+  let html = '';
+  if (tab === 'tower') {
+    let unlocked = 0;
+    CODEX.towers.forEach(t => {
+      const ok = cxTowerUnlocked(t);
+      if (ok) unlocked++;
+      if (!ok) {
+        html += '<div class="cx-card locked">' +
+          '<div class="cx-top"><span class="cx-emoji">🔒</span><span class="cx-name">？？？</span></div>' +
+          '<div class="cx-lock-hint">通关第 ' + t.introLv + ' 关解锁</div></div>';
+        return;
+      }
+      let sk = '';
+      (t.skills || []).forEach(k => {
+        sk += '<div><b>' + cxEsc(k.name) + '</b>' + (k.cost ? '（' + k.cost + '💰）' : '') + ' ' + cxEsc(k.desc) + '</div>';
+      });
+      const range = cxRangeText(t.range);
+      html += '<div class="cx-card">' +
+        '<div class="cx-top"><span class="cx-emoji">' + cxEsc(t.emoji) + '</span><span class="cx-name">' + cxEsc(t.name) + '</span></div>' +
+        '<div class="cx-meta">' + t.cost + '💰' + (t.role ? ' · ' + cxEsc(t.role) : '') + (range ? ' · 范围 ' + range + ' 格' : '') + '</div>' +
+        (t.stats || []).map(x => '<div class="cx-line">' + cxEsc(x) + '</div>').join('') +
+        (t.desc ? '<div class="cx-desc">' + cxEsc(t.desc) + '</div>' : '') +
+        (sk ? '<div class="cx-skills">' + sk + '</div>' : '') +
+        '</div>';
+    });
+    document.getElementById('cxCntTower').textContent = unlocked + '/' + CODEX.towers.length;
+  } else if (tab === 'monster') {
+    let seen = 0;
+    CODEX.enemies.forEach(m => {
+      const ok = cxMonsterSeen(m);
+      if (ok) seen++;
+      if (!ok) {
+        html += '<div class="cx-card locked">' +
+          '<div class="cx-top"><span class="cx-emoji">🔒</span><span class="cx-name">？？？</span></div>' +
+          '<div class="cx-lock-hint">尚未遭遇</div></div>';
+        return;
+      }
+      let tags = '';
+      if (m.tierLabel) tags += '<span class="cx-tag">' + cxEsc(m.tierLabel) + '</span>';
+      if (m.flying) tags += '<span class="cx-tag air">飞行</span>';
+      html += '<div class="cx-card">' +
+        '<div class="cx-top"><span class="cx-emoji">' + cxEsc(m.emoji) + '</span><span class="cx-name">' + cxEsc(m.name) + tags + '</span></div>' +
+        '<div class="cx-meta">❤️ ' + m.hp + ' · 💰 ' + (m.bounty ? m.bounty : '无赏金') + ' · ' + cxEsc(m.leakText || ('漏怪 -' + m.lifeCost)) + '</div>' +
+        (m.directDamage ? '<div class="cx-line">👊 伤害 ' + cxDmg(m.damage) + '　·　👟 ' + (m.speed || 0) + ' 格/秒</div>'
+                        : '<div class="cx-line">👟 移速 ' + (m.speed || 0) + ' 格/秒</div>') +
+        (cxDef(m) ? '<div class="cx-line" style="color:#8fa697">🛡️ ' + cxDef(m) + '</div>' : '') +
+        '<div class="cx-desc">' + cxEsc(m.desc || '') + '</div></div>';
+    });
+    document.getElementById('cxCntMonster').textContent = seen + '/' + CODEX.enemies.length;
+  } else {
+    const h = CODEX.hero, r = CODEX.reinforce;
+    html = '<div class="cx-card cx-hero">' +
+      '<div class="big">' + cxEsc(h.emoji) + '</div>' +
+      '<div class="info"><h3>' + cxEsc(h.name) + '</h3>' +
+      '<p style="color:#ffd84d;margin-bottom:6px">' + cxEsc(h.title || '英雄') + '</p>' +
+      (h.stats || []).map(x => '<p>' + cxEsc(x) + '</p>').join('') +
+      '</div></div>' +
+      '<div class="cx-card cx-hero">' +
+      '<div class="info"><h3>英雄技能</h3>' +
+      (h.skills || []).map(k => '<p style="margin-bottom:6px"><b style="color:#ffd84d">' + cxEsc(k.name) + '</b>　' + cxEsc(k.desc) + '</p>').join('') +
+      '</div></div>' +
+      '<div class="cx-card cx-hero">' +
+      '<div class="big">' + cxEsc(r.emoji) + '</div>' +
+      '<div class="info"><h3>' + cxEsc(r.name) + '</h3>' +
+      '<p>❤️ ' + cxEsc(r.hp) + ' · 攻击 ' + cxEsc(r.damage) + ' · 护甲 ' + cxEsc(r.armor) + ' · 移速 ' + cxEsc(r.speed) + '</p>' +
+      '<p>射程 ' + cxEsc(r.range) + ' · 存在 ' + cxEsc(r.life) + '</p>' +
+      '<p style="color:#9db8a6">' + cxEsc(r.desc) + '</p></div></div>';
+    document.getElementById('cxCntHero').textContent = '2/2';
+  }
+  body.innerHTML = html;
+  body.scrollTop = 0;
+}
+
+let cxTab = 'tower';
+function cxOpen() {
+  document.getElementById('codex').classList.add('show');
+  cxRender(cxTab);
+}
+function cxClose() {
+  document.getElementById('codex').classList.remove('show');
+}
+
+  
+const SAVE_KEY = 'earthDefense.p2.save.v1';
+// 第2部共 12 关；全部通关后 cleared 记到 13（= 关卡数 + 1），表示没有下一关待挑战。
+const MAX_LEVELS = 13;
+
+const state = {
+  cleared: 1,   // 下一关编号（1~12）；全部通关后为 13。实际通关数 = cleared - 1
+  stars: {},
+  seen: {},
+  marks: {}
+};
+
+function clearedCount() {
+  return Math.max(0, Math.min(LEVELS.length, (state.cleared || 1) - 1));
+}
+function levelById(id) {
+  return LEVELS.find(lv => lv.id === id) || null;
+}
+function progressLevel() {
+  return LEVELS[Math.min(clearedCount(), LEVELS.length - 1)];
+}
+
+function readSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return null;
+    return d;
+  } catch (e) { return null; }
+}
+
+function loadSave() {
+  const d = readSave();
+  if (d) {
+    // 存档中的 cleared 是「下一关编号」；空档或旧档里的 0 都按第 1 关尚未通关处理。
+    state.cleared = Math.max(1, Math.min(MAX_LEVELS, parseInt(d.cleared, 10) || 0));
+    state.stars = (d.stars && typeof d.stars === 'object') ? d.stars : {};
+    state.seen = (d.seen && typeof d.seen === 'object') ? d.seen : {};
+    state.marks = (d.marks && typeof d.marks === 'object') ? Object.assign({}, d.marks) : {};
+    state.diff = (d.diff === 'easy' || d.diff === 'hard') ? d.diff : 'normal';
+    // 只认第二部的新键；第一部存档里的旧成就不能在这里冒充已解锁。
+    const rawAch = (d.ach && typeof d.ach === 'object') ? d.ach : {};
+    state.ach = {};
+    ACH.forEach(x => { if (rawAch[x.k]) state.ach[x.k] = 1; });
+    state.hardCleared = Array.isArray(d.hardCleared) ? d.hardCleared : [];
+    state.diffCleared = (d.diffCleared && typeof d.diffCleared === 'object') ? d.diffCleared : {};
+    state.seenUpdate = d.seenUpdate || '';
+  } else {
+    state.cleared = 1;
+    state.stars = {};
+    state.seen = {};
+    state.marks = {};
+    state.diff = 'normal';
+    state.ach = {};
+    state.hardCleared = [];
+    state.diffCleared = {};
+    state.seenUpdate = '';
+  }
+}
+
+function refreshFromSave() {
+  loadSave();
+  diffApplyUI();
+  achDerive();
+  updateHud();
+  const cx = document.getElementById('codex');
+  if (cx && cx.classList.contains('show')) cxRender(cxTab);
+  const ac = document.getElementById('ach');
+  if (ac && ac.classList.contains('show')) achRender();
+}
+
+function writeSave() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      v: 1,
+      cleared: state.cleared,
+      stars: state.stars,
+      seen: state.seen || {},
+      marks: state.marks || {},
+      diff: state.diff || 'normal',
+      ach: state.ach || {},
+      hardCleared: state.hardCleared || [],
+      diffCleared: state.diffCleared || {},
+      seenUpdate: state.seenUpdate || '',
+    }));
+  } catch (e) {}
+}
+
+function levelState(id) {
+  // ⚠️ 第2部的关卡 id 从 1 开始（第一部是从 0 开始，所以原来那套判断会让全部关卡永远锁死）
+  // cleared = "当前该挑战的关卡 id"，没通过任何关时它应该是 1，而不是 0
+  const c = Math.max(1, state.cleared || 0);
+  if (id < c) return 'done';
+  if (id === c) return 'next';
+  return 'locked';
+}
+function achStarBonus() {
+  const a = state.ach || {};
+  let b = 0;
+  ACH.forEach(x => { if (x.star && a[x.k]) b += x.star; });
+  return b;
+}
+function totalStars() {
+  let s = 0;
+  for (const k in state.stars) s += state.stars[k];
+  return s + achStarBonus();
+}
+function regionUnlocked(r) {
+  return clearedCount() >= r.start;
+}
+
+// ==================================================================
+//  相机
+// ==================================================================
+const cam = { x: 0, y: 0, scale: 1, min: 0.25, max: 1.9 };
+
+function worldToScreen(wx, wy) {
+  return { x: wx * cam.scale + cam.x, y: wy * cam.scale + cam.y };
+}
+function screenToWorld(sx, sy) {
+  return { x: (sx - cam.x) / cam.scale, y: (sy - cam.y) / cam.scale };
+}
+function clampCam() {
+  const ww = WORLD.w * cam.scale, wh = WORLD.h * cam.scale;
+  const padX = 60, padY = 40;
+  if (ww <= W - padX * 2) cam.x = (W - ww) / 2;
+  else cam.x = Math.min(padX, Math.max(W - ww - padX, cam.x));
+  if (wh <= H - padY * 2) cam.y = (H - wh) / 2;
+  else cam.y = Math.min(padY, Math.max(H - wh - padY, cam.y));
+}
+function fitScale() {
+  return Math.min(W / WORLD.w, H / WORLD.h) * 0.98;
+}
+function zoomAt(sx, sy, factor) {
+  intro.done = true;
+  const before = screenToWorld(sx, sy);
+  cam.scale = Math.max(cam.min, Math.min(cam.max, cam.scale * factor));
+  const after = screenToWorld(sx, sy);
+  cam.x += (after.x - before.x) * cam.scale;
+  cam.y += (after.y - before.y) * cam.scale;
+  clampCam();
+}
+function centerOn(wx, wy, scale, instant) {
+  cam.scale = Math.max(cam.min, Math.min(cam.max, scale));
+  cam.x = W / 2 - wx * cam.scale;
+  cam.y = H / 2 - wy * cam.scale;
+  clampCam();
+  if (instant) intro.done = true;
+}
+
+// ==================================================================
+//  初始化 / 尺寸
+// ==================================================================
+let intro = { t: 0, dur: 1.9, done: false, from: null, to: null };
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  cam.min = fitScale();
+
+  if (!intro.done && intro.from && intro.to) {
+    // 重算动画起止点
+    intro.from = fitCam();
+    intro.to = focusCam(progressLevel(), 0.78);
+  } else if (!intro.done) {
+    // 首次
+    intro.from = fitCam();
+    intro.to = focusCam(progressLevel(), 0.78);
+    cam.scale = intro.from.scale;
+    cam.x = intro.from.x;
+    cam.y = intro.from.y;
+  }
+  clampCam();
+}
+
+function fitCam() {
+  const s = fitScale();
+  return { scale: s, x: (W - WORLD.w * s) / 2, y: (H - WORLD.h * s) / 2 };
+}
+function focusCam(lv, wantScale) {
+  const s = Math.max(cam.min, Math.min(cam.max, wantScale));
+  let x = W / 2 - lv.x * s;
+  let y = H / 2 - (lv.y - 60) * s;
+  // 夹紧
+  const ww = WORLD.w * s, wh = WORLD.h * s;
+  if (ww <= W - 120) x = (W - ww) / 2; else x = Math.min(60, Math.max(W - ww - 60, x));
+  if (wh <= H - 80) y = (H - wh) / 2; else y = Math.min(40, Math.max(H - wh - 40, y));
+  return { scale: s, x: x, y: y };
+}
+
+window.addEventListener('resize', resize);
+
+// ==================================================================
+//  工具
+// ==================================================================
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+// 地表顶端曲线
+const GROUND_PTS = [
+  { x: 0, y: 700 }, { x: 300, y: 660 }, { x: 600, y: 692 }, { x: 900, y: 650 },
+  { x: 1150, y: 684 }, { x: 1400, y: 724 }, { x: 1650, y: 694 }, { x: 1900, y: 652 },
+  { x: 2120, y: 692 }, { x: 2400, y: 724 }, { x: 2700, y: 684 }, { x: 3050, y: 704 },
+  { x: 3400, y: 662 },
+  // —— 第三章 · 雪岭终誓 ——
+  { x: 3700, y: 690 }, { x: 4000, y: 720 }, { x: 4300, y: 676 }, { x: 4550, y: 700 },
+  { x: 4800, y: 660 }
+];
+
+function crPoint(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t;
+  return {
+    x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+    y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+  };
+}
+
+function buildSpline(pts, steps) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let s = 0; s < steps; s++) out.push(crPoint(p0, p1, p2, p3, s / steps));
+  }
+  out.push({ x: pts[pts.length - 1].x, y: pts[pts.length - 1].y });
+  return out;
+}
+
+const groundCurve = buildSpline(GROUND_PTS, 24);
+const GROUND_STEP = 24;
+
+function groundTopAt(x) {
+  const f = x / WORLD.w * (GROUND_PTS.length - 1);
+  const i = clamp(Math.floor(f), 0, GROUND_PTS.length - 2);
+  const t = clamp(f - i, 0, 1);
+  const a = GROUND_PTS[i], b = GROUND_PTS[i + 1];
+  // 平滑插值
+  const tt = t * t * (3 - 2 * t);
+  return lerp(a.y, b.y, tt);
+}
+
+// 路线（穿过所有旗帜）
+const ROUTE_STEPS = 26;
+const routePts = buildSpline(LEVELS.map(l => ({ x: l.x, y: l.y + 4 })), ROUTE_STEPS);
+function routeIndexForLevel(id) { return id * ROUTE_STEPS; }
+
+// ==================================================================
+//  装饰（种子随机，稳定不闪）
+// ==================================================================
+const deco = { forest: [], plateau: [], moon: [], stars: [], clouds: [], fires: [], dust: [] };
+(function buildDeco() {
+  const rnd = mulberry32(20261107);
+
+  // 森林：成片的树丛（有"林子"的密度感），再点缀零散大树
+  for (let c = 0; c < 17; c++) {
+    const cx = 50 + rnd() * 1070;
+    const cy = groundTopAt(cx) + 70 + rnd() * 280;
+    const n = 4 + Math.floor(rnd() * 5);
+    for (let i = 0; i < n; i++) {
+      deco.forest.push({
+        x: cx + (rnd() - 0.5) * 130,
+        y: cy + (rnd() - 0.5) * 48,
+        size: 26 + rnd() * 22,
+        e: ['🌲', '🌳', '🌲'][Math.floor(rnd() * 3)],
+        a: 0.6 + rnd() * 0.35,
+        shadow: true
+      });
+    }
+  }
+  for (let i = 0; i < 22; i++) {
+    const x = 30 + rnd() * 1100;
+    deco.forest.push({
+      x, y: groundTopAt(x) + 26 + rnd() * 340,
+      size: 30 + rnd() * 26,
+      e: ['🌲', '🌳'][Math.floor(rnd() * 2)],
+      a: 0.8 + rnd() * 0.2
+    });
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = 60 + rnd() * 1050;
+    deco.forest.push({ x, y: groundTopAt(x) + 90 + rnd() * 220, size: 16 + rnd() * 12, e: '🍄', a: 0.75 });
+  }
+
+  // 高原岩石
+  for (let i = 0; i < 13; i++) {
+    const x = 1180 + rnd() * 920;
+    deco.plateau.push({
+      x, y: groundTopAt(x) + 40 + rnd() * 320,
+      size: 12 + rnd() * 18,
+      e: ['🪨', '🪨', '⛰️'][Math.floor(rnd() * 3)],
+      a: 0.20 + rnd() * 0.22
+    });
+  }
+
+  // 月球碎石
+  for (let i = 0; i < 30; i++) {
+    const x = 2140 + rnd() * 1200;
+    deco.moon.push({
+      x, y: groundTopAt(x) + 40 + rnd() * 330,
+      size: 10 + rnd() * 14,
+      e: '🪨',
+      a: 0.35 + rnd() * 0.4
+    });
+  }
+
+  // 高原干裂纹（近景）
+  deco.cracks = [];
+  for (let i = 0; i < 10; i++) {
+    const x0 = 1200 + rnd() * 950;
+    const y0 = 1080 + rnd() * 170;
+    deco.cracks.push({ x: x0, y: y0, len: 70 + rnd() * 100, a: 0.08 + rnd() * 0.12 });
+  }
+
+  // 沼泽水洼（森林段下半屏）
+  deco.ponds = [
+    { x: 600, y: 1180, rx: 218, ry: 64 },
+    { x: 1005, y: 1232, rx: 152, ry: 46 }
+  ];
+
+  // ===== 森林感染：紫色菌毯 / 孢子 / 发光蘑菇（越往深处越浓）=====
+  deco.blight = [];
+  for (let i = 0; i < 8; i++) {
+    deco.blight.push({
+      x: 620 + rnd() * 500,
+      y: 740 + rnd() * 450,
+      r: 90 + rnd() * 140,
+      a: 0.09 + rnd() * 0.10,
+      p: rnd() * Math.PI * 2
+    });
+  }
+  deco.spores = [];
+  for (let i = 0; i < 48; i++) {
+    deco.spores.push({
+      x: 540 + rnd() * 600,
+      y: 690 + rnd() * 560,
+      p: rnd() * Math.PI * 2,
+      s: 0.35 + rnd() * 0.9,
+      r: 1.1 + rnd() * 2.0
+    });
+  }
+  deco.shrooms = [];
+  for (let i = 0; i < 13; i++) {
+    deco.shrooms.push({
+      x: 590 + rnd() * 520,
+      y: 810 + rnd() * 400,
+      s: 0.65 + rnd() * 0.75,
+      p: rnd() * Math.PI * 2
+    });
+  }
+
+  // ===== 高原积雪 =====
+  deco.snow = [];
+  for (let i = 0; i < 24; i++) {
+    const x = 1180 + rnd() * 910;
+    deco.snow.push({
+      x: x,
+      y: groundTopAt(x) + 20 + rnd() * 210,
+      r: 34 + rnd() * 46,
+      a: 0.16 + rnd() * 0.12,
+      p: rnd() * Math.PI * 2
+    });
+  }
+
+  // 星空（只出现在月球区域天空）
+  for (let i = 0; i < 300; i++) {
+    deco.stars.push({
+      x: rnd() * 4800,
+      y: 30 + rnd() * 520,
+      r: 0.6 + rnd() * 1.8,
+      p: rnd() * Math.PI * 2,
+      s: 0.6 + rnd() * 1.6
+    });
+  }
+
+  // 云
+  for (let i = 0; i < 10; i++) {
+    deco.clouds.push({
+      x: rnd() * 4600,
+      y: 170 + rnd() * 300,
+      w: 52 + rnd() * 48,
+      h: 16 + rnd() * 16,
+      a: 0.035 + rnd() * 0.05,
+      v: 3 + rnd() * 7,
+      p: rnd() * Math.PI * 2
+    });
+  }
+
+  // 萤火虫（森林）
+  for (let i = 0; i < 34; i++) {
+    deco.fires.push({
+      x: 80 + rnd() * 1050,
+      y: 760 + rnd() * 460,
+      p: rnd() * Math.PI * 2,
+      s: 0.5 + rnd() * 1.2,
+      r: 1.4 + rnd() * 1.6
+    });
+  }
+
+  // 浮尘（高原 / 月球）
+  for (let i = 0; i < 60; i++) {
+    deco.dust.push({
+      x: rnd() * 4800,
+      y: 620 + rnd() * 700,
+      p: rnd() * Math.PI * 2,
+      s: 0.3 + rnd() * 0.9,
+      r: 0.8 + rnd() * 1.4
+    });
+  }
+})();
+
+// ==================================================================
+//  输入
+// ==================================================================
+let dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0, moved = 0;
+let pinchDist = 0;
+let hoverId = -1;
+let cardLevel = null;
+
+function flagRadius(lv) { return (lv.boss ? 62 : 52); }
+
+function pickFlag(sx, sy) {
+  const w = screenToWorld(sx, sy);
+  let best = -1, bd = Infinity;
+  for (const lv of LEVELS) {
+    const d = Math.hypot(w.x - lv.x, w.y - (lv.y - 40));
+    const r = flagRadius(lv) * Math.max(0.85, cam.scale);
+    if (d < r && d < bd) { bd = d; best = lv.id; }
+  }
+  return best;
+}
+
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  intro.done = true;
+  dragging = true;
+  moved = 0;
+  downX = lastX = e.clientX;
+  downY = lastY = e.clientY;
+  canvas.classList.add('dragging');
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (dragging) {
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    cam.x += dx; cam.y += dy;
+    clampCam();
+    lastX = e.clientX; lastY = e.clientY;
+  }
+  // hover
+  const id = pickFlag(e.clientX, e.clientY);
+  if (id !== hoverId) {
+    hoverId = id;
+    if (id >= 0) showTip(levelById(id), e.clientX, e.clientY);
+    else hideTip();
+    canvas.classList.toggle('pointing', id >= 0);
+  } else if (id >= 0) {
+    moveTip(e.clientX, e.clientY);
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  dragging = false;
+  canvas.classList.remove('dragging');
+});
+
+canvas.addEventListener('click', (e) => {
+  if (moved > 8) return;
+  const id = pickFlag(e.clientX, e.clientY);
+  if (id < 0) return;
+  const lv = levelById(id);
+  if (!lv) return;
+  if (levelState(lv.id) === 'locked') {
+    toast('🔒 先通关前面的关卡，才能踏进「' + lv.name + '」');
+    return;
+  }
+  openCard(lv);
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 0.9 : 1.1);
+}, { passive: false });
+
+// 触摸
+canvas.addEventListener('touchstart', (e) => {
+  intro.done = true;
+  if (e.touches.length === 1) {
+    dragging = true; moved = 0;
+    downX = lastX = e.touches[0].clientX;
+    downY = lastY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    dragging = false;
+    pinchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (e.touches.length === 1 && dragging) {
+    const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    cam.x += dx; cam.y += dy;
+    clampCam();
+    lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    const d = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    if (pinchDist > 0) {
+      const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      zoomAt(mx, my, d / pinchDist);
+    }
+    pinchDist = d;
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', (e) => {
+  if (dragging && moved < 10 && e.changedTouches.length) {
+    const t = e.changedTouches[0];
+    const id = pickFlag(t.clientX, t.clientY);
+    if (id >= 0) {
+      const lv = levelById(id);
+      if (!lv) { dragging = false; pinchDist = 0; return; }
+      if (levelState(lv.id) === 'locked') toast('🔒 先通关前面的关卡，才能踏进「' + lv.name + '」');
+      else openCard(lv);
+    }
+  }
+  dragging = false;
+  pinchDist = 0;
+});
+
+// 按钮
+document.getElementById('btnIn').onclick = () => zoomAt(W / 2, H / 2, 1.25);
+document.getElementById('btnOut').onclick = () => zoomAt(W / 2, H / 2, 0.8);
+
+// ==================== 📖 图鉴事件 ====================
+
+document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); diffSet(b.dataset.d); }));
+diffApplyUI();
+document.getElementById('tipBtn').addEventListener('click', tipOpen);
+document.getElementById('updBtn').addEventListener('click', (e) => { e.stopPropagation(); updOpen(); });
+(function () {
+  function closeUpd() {
+    var el = document.getElementById('upd');
+    if (el) { el.classList.remove('show'); el.style.display = 'none'; }
+    try {
+      var sv = JSON.parse(localStorage.getItem('earthDefense.p2.save.v1') || '{}') || {};
+      sv.v = 1;
+      sv.seenUpdate = '2.2';
+      localStorage.setItem('earthDefense.p2.save.v1', JSON.stringify(sv));
+    } catch (e) {}
+    try { if (state) state.seenUpdate = '2.2'; } catch (e) {}
+  }
+  var ok = document.getElementById('updOk');
+  var cl = document.getElementById('updClose');
+  var mask = document.getElementById('upd');
+  if (ok) ok.addEventListener('click', closeUpd);
+  if (cl) cl.addEventListener('click', closeUpd);
+  if (mask) mask.addEventListener('click', function (e) { if (e.target === mask) closeUpd(); });
+})();
+document.getElementById('tpPrev').addEventListener('click', () => tipShow(tipIdx - 1));
+document.getElementById('tpNext').addEventListener('click', () => tipShow(tipIdx + 1));
+document.getElementById('tpClose').addEventListener('click', tipClose);
+document.getElementById('tipsPanel').addEventListener('click', (e) => { if (e.target.id === 'tipsPanel') tipClose(); });
+document.getElementById('achBtn').addEventListener('click', achOpen);
+document.getElementById('achClose').addEventListener('click', achClose);
+document.getElementById('ach').addEventListener('click', (e) => { if (e.target.id === 'ach') achClose(); });
+document.getElementById('upgBtn').addEventListener('click', upgOpen);
+document.getElementById('upClose').addEventListener('click', upgClose);
+document.getElementById('upReset').addEventListener('click', upgReset);
+document.getElementById('upg').addEventListener('click', (e) => { if (e.target.id === 'upg') upgClose(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { upgClose(); cxClose(); } });
+
+document.getElementById('codexBtn').addEventListener('click', cxOpen);
+document.getElementById('codexClose').addEventListener('click', cxClose);
+document.getElementById('codex').addEventListener('click', (e) => { if (e.target.id === 'codex') cxClose(); });
+document.querySelectorAll('.cx-tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.cx-tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  cxTab = t.dataset.tab;
+  cxRender(cxTab);
+}));
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') cxClose(); });
+
+document.getElementById('btnFit').onclick = () => {
+  intro.done = true;
+  const f = fitCam();
+  cam.scale = f.scale; cam.x = f.x; cam.y = f.y;
+  clampCam();
+};
+document.getElementById('btnClose').onclick = closeCard;
+document.getElementById('feClose').onclick = () => document.getElementById('fileErr').classList.remove('show');
+document.getElementById('shade').onclick = closeCard;
+
+document.getElementById('btnReset').onclick = () => {
+  if (!confirm('重置战役进度？星级和月辉刻印也会一起清空。')) return;
+  state.cleared = 1;
+  state.stars = {};
+  state.marks = {};
+  writeSave();
+  updateHud();
+  const f = fitCam();
+  cam.scale = f.scale; cam.x = f.x; cam.y = f.y;
+  clampCam();
+  toast('↺ 战役进度已重置，从训练场重新出发');
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeCard();
+});
+
+// ==================================================================
+//  卡片 / 提示
+// ==================================================================
+function openCard(lv) {
+  cardLevel = lv;
+  const r = REGIONS.find(r => r.id === lv.region);
+  document.getElementById('cRegion').textContent = r ? r.name.replace(/\s/g, '') + ' · ' + r.sub.replace(/\s/g, '') : '';
+  document.getElementById('cEmoji').textContent = lv.emoji;
+  document.getElementById('cName').textContent = lv.name;
+  document.getElementById('cNo').textContent = '第 ' + lv.id + ' 关';
+  document.getElementById('cDesc').textContent = lv.desc;
+  const pathEl = document.getElementById('cPath');
+  if (pathEl) pathEl.textContent = '关卡文件：' + (LEVEL_DIR || '') + lv.id + 'game.html';
+
+  const bossEl = document.getElementById('cBoss');
+  if (lv.boss) { bossEl.textContent = 'BOSS：' + lv.boss; bossEl.classList.add('show'); }
+  else bossEl.classList.remove('show');
+
+  const st = document.getElementById('cStars');
+  const got = state.stars[lv.id] || 0;
+  const isDone = levelState(lv.id) === 'done';
+  st.innerHTML = '';
+  if (!isDone) {
+    st.innerHTML = '<span style="font-size:12px;letter-spacing:2px;color:rgba(200,220,200,.55)">尚未通关 · 无星级记录</span>';
+  } else {
+    for (let i = 1; i <= 3; i++) {
+      const s = document.createElement('span');
+      s.textContent = '★';
+      if (i > got) s.className = 'empty';
+      st.appendChild(s);
+    }
+    const t = document.createElement('span');
+    t.className = 'txt';
+    t.textContent = got + ' / 3 星';
+    st.appendChild(t);
+  }
+
+  document.getElementById('shade').classList.add('show');
+  document.getElementById('card').classList.add('show');
+  focusOnLevel(lv);
+}
+
+function closeCard() {
+  document.getElementById('shade').classList.remove('show');
+  document.getElementById('card').classList.remove('show');
+  cardLevel = null;
+}
+
+document.getElementById('btnEnter').onclick = () => {
+  if (!cardLevel) return;
+  enterLevel(cardLevel);
+};
+
+// ==================================================================
+//  进入关卡 / 退出关卡
+// ==================================================================
+const USE_IFRAME = location.protocol !== 'file:';  // file:// 下 iframe 读不到存档，改用整页跳转
+let frameOpen = false;
+
+// 关卡目录：依次探测 levels/ 与同级目录，两个都没有就明确弹窗说明
+const MAP_VER = 'v1.0';
+let LEVEL_DIR = 'levels/';
+let BACK_TO_MAP = '../index.html';
+let LEVEL_DIR_OK = false;
+let dirReady = null;
+
+function probeFile(url) {
+  return new Promise((resolve) => {
+    if (location.protocol === 'file:') {
+      const s = document.createElement('script');
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        try { s.remove(); } catch (e) {}
+        resolve(ok);
+      };
+      s.src = url;
+      s.onload = () => finish(true);
+      s.onerror = () => finish(false);
+      document.head.appendChild(s);
+      setTimeout(() => finish(false), 2500);
+    } else {
+      fetch(url, { method: 'HEAD' })
+        .then(r => resolve(r.ok))
+        .catch(() => resolve(false));
+    }
+  });
+}
+
+function detectLevelDir() {
+  if (dirReady) return dirReady;
+  dirReady = (async () => {
+    const cands = [
+      { dir: 'levels/', back: '../index.html' },
+      { dir: '', back: 'index.html' }
+    ];
+    for (const c of cands) {
+      if (await probeFile(c.dir + 'bridge.js')) {
+        LEVEL_DIR = c.dir;
+        BACK_TO_MAP = c.back;
+        LEVEL_DIR_OK = true;
+        return;
+      }
+    }
+    LEVEL_DIR = '';
+    BACK_TO_MAP = 'index.html';
+    LEVEL_DIR_OK = false;
+  })();
+  return dirReady;
+}
+
+function levelPath(id) {
+  return LEVEL_DIR + id + 'game.html?from=map&back=' + encodeURIComponent(BACK_TO_MAP);
+}
+
+function showFileErr() {
+  const el = document.getElementById('fileErr');
+  if (!el) { showErr('找不到关卡文件'); return; }
+  const u = document.getElementById('feUrl');
+  if (u) u.textContent = location.href;
+  const v = document.getElementById('feVer');
+  if (v) v.textContent = MAP_VER;
+
+  // 判断是不是在压缩包里直接打开的（Windows 会把单个文件解到 Temp\...\xxx.zip\ 下）
+  const rawHref = decodeURIComponent(location.href);
+  const inZip = /\.zip[\\/]/i.test(rawHref) || /AppData[\\/]Local[\\/]Temp[\\/]/i.test(rawHref);
+  const zipEl = document.getElementById('feZip');
+  if (zipEl) {
+    if (inZip) {
+      zipEl.style.display = 'block';
+      zipEl.innerHTML = '⚠️ 检测到你是在压缩包里直接双击 index.html 的（地址里带 .zip）。' +
+      'Windows 只会把这一个文件解到临时目录，12 个关卡并不在旁边，所以必然找不到。' +
+        '正确做法：<b>右键压缩包 → 全部解压缩</b>，打开解压出来的文件夹，再双击里面的 index.html。';
+    } else {
+      zipEl.style.display = 'none';
+    }
+  }
+  el.classList.add('show');
+}
+
+async function enterLevel(lv, extraQuery) {
+  let url = '';
+  try {
+    closeCard();
+    await detectLevelDir();
+    if (!LEVEL_DIR_OK) { showFileErr(); return; }
+    url = levelPath(lv.id) + (extraQuery || '');
+    if (!USE_IFRAME) {
+      location.href = url;      // 本地双击打开：直接跳转，靠 bridge.js 的返回按钮回来
+      return;
+    }
+    const wrap = document.getElementById('frameWrap');
+    const f = document.getElementById('levelFrame');
+    if (!wrap || !f) throw new Error('页面里缺少 #frameWrap（index.html 版本不对）');
+    frameOpen = true;
+    f.src = url;
+    wrap.classList.add('show');
+    const tip = document.getElementById('frameTip');
+    if (tip) {
+      tip.classList.add('show');
+      setTimeout(() => tip.classList.remove('show'), 3200);
+    }
+  } catch (err) {
+    frameOpen = false;
+    showErr('关卡启动失败：' + err.message + '（目标：' + url + '）');
+  }
+}
+
+function showErr(msg) {
+  const bar = document.getElementById('errBar');
+  if (!bar) { console.error(msg); return; }
+  bar.textContent = '❌ ' + msg;
+  bar.style.display = 'block';
+  clearTimeout(showErr._t);
+  showErr._t = setTimeout(() => { bar.style.display = 'none'; }, 15000);
+}
+
+window.addEventListener('error', (e) => {
+  if (!e || !e.message) return;
+  // 目录探测会加载一个跨源脚本，报 'Script error.' 是正常的，不弹红条
+  if (e.message === 'Script error.' && !e.filename) return;
+  showErr(e.message + '  @' + (e.filename || '').split('/').pop() + ':' + (e.lineno || ''));
+});
+window.addEventListener('unhandledrejection', (e) => {
+  showErr('Promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+});
+
+function closeFrame() {
+  const wrap = document.getElementById('frameWrap');
+  const f = document.getElementById('levelFrame');
+  frameOpen = false;
+  wrap.classList.remove('show');
+  setTimeout(() => { try { f.src = 'about:blank'; } catch (e) {} }, 240);
+  refreshFromSave();
+  const lv = progressLevel();
+  if (lv) focusOnLevel(lv);
+}
+
+// 关卡内的 bridge.js 会往这里发消息
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.__src !== 'earthDefense') return;
+
+  if (d.type === 'exit') {
+    closeFrame();
+    return;
+  }
+
+  // 战斗中新遇到的怪物：先收入存档并点亮图鉴，无需退出关卡或刷新页面
+  if (d.type === 'codex') {
+    state.seen = state.seen || {};
+    let changed = false;
+    (Array.isArray(d.seen) ? d.seen : []).forEach(k => {
+      if (k && !state.seen[k]) { state.seen[k] = 1; changed = true; }
+    });
+    if (changed) { writeSave(); achDerive(); }
+    const cx = document.getElementById('codex');
+    if (cx && cx.classList.contains('show')) cxRender(cxTab);
+    return;
+  }
+
+  // 关卡内刚解锁的成就：只接受第二部新键，解锁后立即写回并刷新面板。
+  if (d.type === 'ach') {
+    const k = typeof d.key === 'string' ? d.key : '';
+    if (ACH_KEYS.has(k)) {
+      const a = achState();
+      if (!a[k]) { a[k] = 1; writeSave(); }
+    }
+    const ac = document.getElementById('ach');
+    if (ac && ac.classList.contains('show')) achRender();
+    return;
+  }
+
+  // 通关后点「进入下一关」：先按存档刷新，再开下一关
+  if (d.type === 'next') {
+    closeFrame();
+    const nx = levelById(d.next);
+    if (nx) setTimeout(() => enterLevel(nx), 320);
+    return;
+  }
+  if (d.type === 'result') {
+    refreshFromSave();
+    // 关卡还开着的时候父页面的提示会被 iframe 挡住，等退出时再看结果
+    if (!frameOpen) {
+      if (d.win) {
+        const lv = levelById(d.id);
+        toast('🎉 「' + (lv ? lv.name : d.id) + '」通关！' + '★'.repeat(d.stars || 0));
+      } else {
+        const lv = levelById(d.id);
+        toast('💀 「' + (lv ? lv.name : d.id) + '」失守了，可以再来一次');
+      }
+    }
+  }
+});
+
+function focusOnLevel(lv) {
+  intro.done = true;
+  const target = focusCam(lv, Math.max(cam.scale, 0.92));
+  animateCam(target, 420);
+}
+
+let camAnim = null;
+function animateCam(target, dur) {
+  camAnim = { from: { x: cam.x, y: cam.y, scale: cam.scale }, to: target, t: 0, dur: dur };
+}
+
+function showTip(lv, sx, sy) {
+  const r = REGIONS.find(r => r.id === lv.region);
+  document.getElementById('tipNo').textContent = '第 ' + lv.id + ' 关';
+  document.getElementById('tipName').textContent = lv.name;
+  document.getElementById('tipRegion').textContent = (r ? r.name.replace(/\s/g, '') : '') + (lv.boss ? ' · BOSS' : '');
+  const stEl = document.getElementById('tipState');
+  const st = levelState(lv.id);
+  if (st === 'done') { stEl.textContent = '⭐ 已通关 ' + (state.stars[lv.id] || 0) + ' 星'; stEl.className = 't-state done'; }
+  else if (st === 'next') { stEl.textContent = '⚔️ 可挑战'; stEl.className = 't-state'; }
+  else { stEl.textContent = '🔒 未解锁'; stEl.className = 't-state lock'; }
+  document.getElementById('tip').classList.add('show');
+  moveTip(sx, sy);
+}
+function moveTip(sx, sy) {
+  const el = document.getElementById('tip');
+  let x = sx + 18, y = sy + 18;
+  const w = el.offsetWidth || 180, h = el.offsetHeight || 70;
+  if (x + w > W - 10) x = sx - w - 14;
+  if (y + h > H - 10) y = sy - h - 14;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+}
+function hideTip() {
+  document.getElementById('tip').classList.remove('show');
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.innerHTML = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function updateHud() {
+  document.getElementById('pCleared').textContent = clearedCount();
+  document.getElementById('pStars').textContent = totalStars();
+}
+
+// ==================================================================
+//  绘制
+// ==================================================================
+function setLayer(parallax) {
+  // 以“整张地图居中”的位置为锚点做视差，远景才不会在初始视角被推飞
+  const baseX = (W - WORLD.w * cam.scale) / 2;
+  const baseY = (H - WORLD.h * cam.scale) / 2;
+  const ox = baseX + (cam.x - baseX) * parallax;
+  const oy = baseY + (cam.y - baseY) * parallax;
+  ctx.setTransform(DPR * cam.scale, 0, 0, DPR * cam.scale, DPR * ox, DPR * oy);
+}
+
+function setScreen() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+// ---------- 天空 ----------
+function drawSky(t) {
+  setLayer(0.18);
+  // 横向色带：黎明森林 → 黄昏高原 → 深空月球
+  const g = ctx.createLinearGradient(0, 0, WORLD.w, 0);
+  // 第2部：全程夜战 —— 星陨林（深蓝）→ 菌丝谷（紫）→ 荒原（铁灰）→ 齿轮堡（暖橙）→ 王宫（暗红金）
+  g.addColorStop(0.00, '#0a1526');
+  g.addColorStop(0.10, '#0e1d33');
+  g.addColorStop(0.20, '#132542');
+  g.addColorStop(0.28, '#23304a');
+  g.addColorStop(0.34, '#2e3248');
+  g.addColorStop(0.40, '#3c3a44');
+  g.addColorStop(0.47, '#4a4038');
+  g.addColorStop(0.53, '#57432c');
+  g.addColorStop(0.58, '#61462a');
+  g.addColorStop(0.64, '#6e4a2c');
+  g.addColorStop(0.70, '#7a5024');
+  // ⚠️ 第9关（x≈3500 → 0.729）是沙漠与雪岭的分界线：这里突然转冷
+  g.addColorStop(0.725, '#6a4a26');
+  g.addColorStop(0.735, '#2b3a3c');
+  g.addColorStop(0.78, '#22403a');
+  g.addColorStop(0.86, '#24464a');
+  g.addColorStop(0.93, '#30525e');
+  g.addColorStop(0.97, '#3e6270');
+  g.addColorStop(1.00, '#4a7080');
+  ctx.fillStyle = g;
+  ctx.fillRect(-3000, -2400, WORLD.w + 6000, 4400);
+
+  // 大气压暗（上深下亮）
+  const gv = ctx.createLinearGradient(0, -200, 0, 760);
+  gv.addColorStop(0, 'rgba(0,0,0,0.42)');
+  gv.addColorStop(0.55, 'rgba(0,0,0,0.10)');
+  gv.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gv;
+  ctx.fillRect(-3000, -2400, WORLD.w + 6000, 4400);
+
+  // 森林深处渗出的紫色孢子云（被感染的迹象）
+  const bl = ctx.createLinearGradient(480, 0, 1260, 0);
+  bl.addColorStop(0, 'rgba(130,70,210,0)');
+  bl.addColorStop(0.55, 'rgba(140,80,215,0.045)');
+  bl.addColorStop(1, 'rgba(162,96,232,0.13)');
+  ctx.fillStyle = bl;
+  ctx.fillRect(380, -300, 1100, 1400);
+
+  // 云（径向渐变堆出的软边云，避免硬边小圆点）
+  for (const c of deco.clouds) {
+    const x = c.x + t * c.v;
+    for (let i = 0; i < 5; i++) {
+      const px = x + (i - 2) * c.w * 0.34;
+      const py = c.y + Math.sin(i * 1.7 + c.p) * c.h * 0.30;
+      const r = c.w * (0.44 + 0.14 * Math.sin(i * 2.3 + c.p));
+      const pg = ctx.createRadialGradient(px, py, 0, px, py, r);
+      pg.addColorStop(0, 'rgba(255,242,220,' + (c.a * 1.5) + ')');
+      pg.addColorStop(0.55, 'rgba(255,242,220,' + (c.a * 0.7) + ')');
+      pg.addColorStop(1, 'rgba(255,242,220,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 月亮（第2部全程夜战）
+  const sunX = 760, sunY = 300;
+  const sg = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 300);
+  sg.addColorStop(0, 'rgba(190,220,255,0.42)');
+  sg.addColorStop(0.20, 'rgba(150,190,255,0.18)');
+  sg.addColorStop(0.55, 'rgba(120,160,240,0.06)');
+  sg.addColorStop(1, 'rgba(110,150,230,0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(sunX, sunY, 300, 0, Math.PI * 2); ctx.fill();
+
+  const core = ctx.createRadialGradient(sunX - 10, sunY - 12, 4, sunX, sunY, 46);
+  core.addColorStop(0, '#ffffff');
+  core.addColorStop(0.55, '#dbe9ff');
+  core.addColorStop(1, 'rgba(200,220,255,0)');
+  ctx.fillStyle = core;
+  ctx.beginPath(); ctx.arc(sunX, sunY, 46, 0, Math.PI * 2); ctx.fill();
+
+  // 星星（月球区域）
+  for (const s of deco.stars) {
+    const tw = 0.55 + 0.45 * Math.sin(t * s.s + s.p);
+    ctx.fillStyle = 'rgba(200,215,255,' + (0.25 + tw * 0.65) + ')';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r * (0.8 + tw * 0.4), 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 第2部不挂地球——那是第一部的天空符号，这里只留雪岭的冷光
+  const cold = ctx.createRadialGradient(4460, 300, 40, 4460, 300, 520);
+  cold.addColorStop(0, 'rgba(150,180,255,0.10)');
+  cold.addColorStop(1, 'rgba(120,150,255,0)');
+  ctx.fillStyle = cold;
+  ctx.fillRect(3980, -100, 820, 900);
+}
+
+function drawEarth(x, y, r, t) {
+  // 光晕
+  const glow = ctx.createRadialGradient(x, y, r * 0.9, x, y, r * 2.6);
+  glow.addColorStop(0, 'rgba(90,170,255,0.35)');
+  glow.addColorStop(0.4, 'rgba(70,140,255,0.10)');
+  glow.addColorStop(1, 'rgba(60,120,255,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, Math.PI * 2); ctx.fill();
+
+  // 海
+  const og = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.2, x, y, r);
+  og.addColorStop(0, '#5aa8ff');
+  og.addColorStop(0.6, '#2f6fd0');
+  og.addColorStop(1, '#123a78');
+  ctx.fillStyle = og;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+
+  // 陆地（几块不规则绿斑）
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, r * 0.985, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(90,190,120,0.9)';
+  const blobs = [
+    [-0.30, -0.25, 0.34, 0.22, -0.4],
+    [0.25, -0.35, 0.24, 0.16, 0.3],
+    [0.15, 0.20, 0.30, 0.26, 0.1],
+    [-0.35, 0.42, 0.22, 0.14, -0.2]
+  ];
+  for (const b of blobs) {
+    ctx.beginPath();
+    ctx.ellipse(x + b[0] * r, y + b[1] * r, b[2] * r, b[3] * r, b[4], 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 云带
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.ellipse(x + (i - 1) * r * 0.5, y + Math.sin(t * 0.1 + i) * r * 0.25, r * 0.26, r * 0.09, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // 晨昏线
+  const term = ctx.createLinearGradient(x - r, y, x + r, y);
+  term.addColorStop(0, 'rgba(0,0,0,0)');
+  term.addColorStop(0.62, 'rgba(0,0,0,0.10)');
+  term.addColorStop(1, 'rgba(0,0,0,0.62)');
+  ctx.fillStyle = term;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+
+  // 大气层边缘
+  ctx.strokeStyle = 'rgba(150,210,255,0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, Math.PI * 2); ctx.stroke();
+}
+
+// ---------- 远景剪影 ----------
+function drawFar(t) {
+  setLayer(0.55);
+
+  // ① 星陨林的远处树线（0~1100）
+  ctx.fillStyle = 'rgba(8,26,18,0.88)';
+  for (let x = -40; x < 1120; x += 44) {
+    const gy = 596 + Math.sin(x * 0.01) * 10;
+    const h = 58 + ((x * 7919) % 66);
+    ctx.beginPath();
+    ctx.moveTo(x, gy + 96);
+    ctx.lineTo(x + 25, gy - h + 96);
+    ctx.lineTo(x + 50, gy + 96);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // ② 菌丝谷的远山（1100~2000）：铁灰色丘陵 + 菌光
+  for (const m of [[1250, 640, 210, 90], [1520, 664, 260, 70], [1800, 632, 220, 108]]) {
+    const [mx, my, mw, mh] = m;
+    ctx.beginPath();
+    ctx.moveTo(mx - mw / 2, my + 140);
+    ctx.quadraticCurveTo(mx - mw / 2 + 8, my - mh * 0.55, mx - mw * 0.30, my - mh);
+    ctx.quadraticCurveTo(mx, my - mh - 10, mx + mw * 0.30, my - mh);
+    ctx.quadraticCurveTo(mx + mw / 2 - 6, my - mh * 0.55, mx + mw / 2, my + 140);
+    ctx.closePath();
+    const mg = ctx.createLinearGradient(0, my - mh, 0, my + 130);
+    mg.addColorStop(0, 'rgba(84,72,104,0.92)');
+    mg.addColorStop(1, 'rgba(44,38,58,0.95)');
+    ctx.fillStyle = mg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(180,140,255,0.18)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(mx - mw * 0.30, my - mh);
+    ctx.quadraticCurveTo(mx, my - mh - 10, mx + mw * 0.30, my - mh);
+    ctx.stroke();
+  }
+
+  // ③ 齿轮城堡天际线（2000~2700）
+  ctx.fillStyle = 'rgba(30,22,16,0.96)';
+  ctx.fillRect(2000, 610, 700, 150);
+  for (let i = 0; i < 9; i++) {
+    const x = 2030 + i * 74, h = 40 + ((i * 53) % 80);
+    ctx.fillRect(x, 610 - h, 34, h + 10);
+    if (i % 2 === 0) {
+      ctx.fillStyle = 'rgba(255,170,70,0.55)';
+      ctx.fillRect(x + 8, 610 - h + 12, 18, 10);
+      ctx.fillStyle = 'rgba(30,22,16,0.96)';
+    }
+  }
+  // 城堡顶的齿轮
+  ctx.strokeStyle = 'rgba(255,190,110,0.35)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 3; i++) {
+    const cx = 2150 + i * 210, cy = 560 - i * 6, r = 26 + i * 6;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4 + t * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      ctx.lineTo(cx + Math.cos(a) * (r + 7), cy + Math.sin(a) * (r + 7));
+      ctx.stroke();
+    }
+  }
+
+  // ④ 王宫的暗红剪影（2800~3350）：尖顶与柱廊
+  ctx.fillStyle = 'rgba(46,14,18,0.95)';
+  for (let i = 0; i < 6; i++) {
+    const x = 2820 + i * 92;
+    ctx.beginPath();
+    ctx.moveTo(x, 760); ctx.lineTo(x + 26, 600 - (i % 3) * 22); ctx.lineTo(x + 52, 760);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillRect(2800, 700, 560, 80);
+
+  // ⑤ 雪岭：第三章的雪山（远景区，两层雪峰）
+  for (let layer = 0; layer < 2; layer++) {
+    const far = layer === 0;
+    for (let i = 0; i < 7; i++) {
+      const px = (far ? 3920 : 3980) + i * (far ? 140 : 150) + (far ? 0 : 40);
+      const base = (far ? 706 : 742) + Math.sin(px * 0.004) * 16;
+      const h = (far ? 300 : 228) + ((i * 71) % (far ? 120 : 80));
+      const w = (far ? 330 : 268) + (i % 3) * 46;
+      // 山体（暗色岩壁）
+      const mg = ctx.createLinearGradient(px - w * 0.2, base - h, px + w * 0.2, base + 40);
+      mg.addColorStop(0, far ? 'rgba(96,116,158,0.95)' : 'rgba(74,90,128,0.97)');
+      mg.addColorStop(0.55, far ? 'rgba(72,88,124,0.96)' : 'rgba(54,66,96,0.98)');
+      mg.addColorStop(1, far ? 'rgba(40,48,70,0.98)' : 'rgba(30,36,54,0.99)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.moveTo(px - w / 2, base + 70);
+      ctx.lineTo(px - w * 0.12, base - h * 0.72);
+      ctx.lineTo(px, base - h);
+      ctx.lineTo(px + w * 0.14, base - h * 0.70);
+      ctx.lineTo(px + w / 2, base + 70);
+      ctx.closePath(); ctx.fill();
+      // 雪线以上的一片白（跟着山脊走，不是圆帽子）
+      ctx.fillStyle = far ? 'rgba(226,236,252,0.90)' : 'rgba(240,247,255,0.96)';
+      ctx.beginPath();
+      ctx.moveTo(px - w * 0.155, base - h * 0.60);
+      ctx.lineTo(px - w * 0.12, base - h * 0.72);
+      ctx.lineTo(px, base - h);
+      ctx.lineTo(px + w * 0.14, base - h * 0.70);
+      ctx.lineTo(px + w * 0.175, base - h * 0.58);
+      ctx.quadraticCurveTo(px + w * 0.10, base - h * 0.50, px + w * 0.04, base - h * 0.56);
+      ctx.quadraticCurveTo(px - w * 0.04, base - h * 0.47, px - w * 0.09, base - h * 0.55);
+      ctx.closePath(); ctx.fill();
+      // 山脊冷光
+      ctx.strokeStyle = 'rgba(210,230,255,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, base - h); ctx.lineTo(px + w * 0.24, base - h * 0.20); ctx.stroke();
+    }
+  }
+
+  // ⑤ 燃烧的翡翠谷（3400~4050）：发炎般的绿 + 火线
+  const jg = ctx.createRadialGradient(3720, 640, 40, 3720, 640, 460);
+  jg.addColorStop(0, 'rgba(120,255,150,0.16)');
+  jg.addColorStop(0.5, 'rgba(60,180,110,0.10)');
+  jg.addColorStop(1, 'rgba(40,120,80,0)');
+  ctx.fillStyle = jg;
+  ctx.fillRect(3300, 300, 900, 700);
+  // 烧焦的树冠轮廓
+  ctx.fillStyle = 'rgba(14,26,20,0.95)';
+  for (let i = 0; i < 16; i++) {
+    const x = 3380 + i * 46, h = 70 + ((i * 97) % 120);
+    const gy = 640 + Math.sin(x * 0.012) * 14;
+    ctx.beginPath();
+    ctx.moveTo(x, gy + 150);
+    ctx.quadraticCurveTo(x + 12, gy - h * 0.4, x + 26, gy - h);
+    ctx.quadraticCurveTo(x + 40, gy - h * 0.4, x + 52, gy + 150);
+    ctx.closePath(); ctx.fill();
+  }
+  // 树冠间的紫火
+  for (let i = 0; i < 12; i++) {
+    const x = 3420 + i * 54, gy = 640 + Math.sin(x * 0.012) * 14;
+    const fl = 0.25 + 0.35 * Math.abs(Math.sin(t * 2.4 + i));
+    ctx.fillStyle = 'rgba(190,110,255,' + fl * 0.5 + ')';
+    ctx.beginPath(); ctx.arc(x, gy - 60 - (i % 3) * 18, 10 + (i % 4) * 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // ⑥ 世界树剪影（4300~4800）：巨树 + 裂开的紫色天空
+  const trX = 4520;
+  // 树冠的腐化紫光（先铺在树后面）
+  const tg = ctx.createRadialGradient(trX, 250, 30, trX, 250, 360);
+  tg.addColorStop(0, 'rgba(180,130,255,0.26)');
+  tg.addColorStop(0.55, 'rgba(150,100,240,0.10)');
+  tg.addColorStop(1, 'rgba(150,100,240,0)');
+  ctx.fillStyle = tg;
+  ctx.beginPath(); ctx.arc(trX, 250, 360, 0, Math.PI * 2); ctx.fill();
+  // 树干与枝冠（一根主干 + 左右伸出的枝）
+  ctx.fillStyle = 'rgba(14,18,16,0.99)';
+  ctx.beginPath();
+  ctx.moveTo(trX - 54, 780);
+  ctx.quadraticCurveTo(trX - 40, 520, trX - 30, 300);
+  ctx.quadraticCurveTo(trX - 120, 360, trX - 170, 250);   // 左枝
+  ctx.quadraticCurveTo(trX - 110, 330, trX - 18, 250);
+  ctx.quadraticCurveTo(trX, 170, trX + 18, 250);          // 顶枝
+  ctx.quadraticCurveTo(trX + 110, 330, trX + 170, 250);   // 右枝
+  ctx.quadraticCurveTo(trX + 120, 360, trX + 30, 300);
+  ctx.quadraticCurveTo(trX + 40, 520, trX + 54, 780);
+  ctx.closePath(); ctx.fill();
+  // 树冠轮廓上的紫色小光点（孢子）
+  for (let i = 0; i < 14; i++) {
+    const a = Math.PI * (0.12 + i / 14 * 0.76);
+    const rr = 150 + (i % 4) * 24;
+    const px = trX + Math.cos(a) * rr;
+    const py = 250 - Math.sin(a) * rr * 0.62;
+    ctx.fillStyle = 'rgba(200,160,255,' + (0.18 + 0.35 * Math.abs(Math.sin(t * 1.6 + i))) + ')';
+    ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // ⑦ 天上的裂缝（4150 附近）
+  const ripX = 4150;
+  const rg2 = ctx.createLinearGradient(ripX, 120, ripX, 620);
+  rg2.addColorStop(0, 'rgba(190,130,255,0.0)');
+  rg2.addColorStop(0.35, 'rgba(190,130,255,0.30)');
+  rg2.addColorStop(0.7, 'rgba(150,90,240,0.16)');
+  rg2.addColorStop(1, 'rgba(150,90,240,0)');
+  ctx.strokeStyle = rg2;
+  ctx.lineWidth = 10 + 3 * Math.sin(t * 1.5);
+  ctx.beginPath();
+  ctx.moveTo(ripX, 130);
+  ctx.quadraticCurveTo(ripX - 26, 300, ripX + 10, 470);
+  ctx.quadraticCurveTo(ripX + 30, 560, ripX - 6, 620);
+  ctx.stroke();
+
+  // ⑧ 远雾
+  const fg = ctx.createLinearGradient(0, 520, 0, 900);
+  fg.addColorStop(0, 'rgba(20,24,40,0.30)');
+  fg.addColorStop(1, 'rgba(20,24,40,0)');
+  ctx.fillStyle = fg;
+  ctx.fillRect(-200, 520, WORLD.w + 400, 400);
+}
+
+function drawGround(t) {
+  setLayer(1);
+  const pts = groundCurve;
+
+  // ---- 主地面 ----
+  const g = ctx.createLinearGradient(0, 0, WORLD.w, 0);
+  // 星陨林（夜松林）→ 菌丝谷（紫苔）→ 荒原（铁灰焦土）→ 齿轮堡（黄铜）→ 王宫（红毯）
+  g.addColorStop(0.00, '#16301f');
+  g.addColorStop(0.08, '#1b3a26');
+  g.addColorStop(0.15, '#22402a');
+  // 紫只留给「菌丝之谷」（x≈700~1350 → 0.15~0.28），过了谷口立刻褪成灰
+  g.addColorStop(0.19, '#2e3a34');
+  g.addColorStop(0.23, '#3f3450');
+  g.addColorStop(0.27, '#4b3a5e');
+  g.addColorStop(0.30, '#4a4250');
+  g.addColorStop(0.34, '#4e4a48');
+  g.addColorStop(0.40, '#575046');
+  g.addColorStop(0.47, '#615847');
+  g.addColorStop(0.54, '#6b5c45');
+  g.addColorStop(0.62, '#7a5c3a');
+  g.addColorStop(0.70, '#8a6330');
+  // ⚠️ 分界线：第 5~8 关（沙漠/黄铜）到第 9 关（翡翠谷+雪岭）在这里切换
+  g.addColorStop(0.722, '#7e5a2e');
+  g.addColorStop(0.730, '#3d4a3e');
+  g.addColorStop(0.78, '#2a4644');
+  g.addColorStop(0.85, '#2c4e56');
+  g.addColorStop(0.91, '#3a5c68');
+  g.addColorStop(0.96, '#4e7280');
+  g.addColorStop(1.00, '#628a96');
+
+  ctx.beginPath();
+  ctx.moveTo(-300, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.lineTo(WORLD.w + 300, pts[pts.length - 1].y);
+  ctx.lineTo(WORLD.w + 300, WORLD.h + 2000);
+  ctx.lineTo(-300, WORLD.h + 2000);
+  ctx.closePath();
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  // ---- 地平线亮边（晨昏光照在地平线上）----
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.strokeStyle = 'rgba(255,236,180,0.30)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // ---- 层叠丘陵：明暗交替，制造起伏 ----
+  drawBand(66, 26, 0.4, 'rgba(255,238,180,0.055)');
+  drawBand(158, 40, 2.1, 'rgba(0,0,0,0.10)');
+  drawBand(286, 54, 4.0, 'rgba(255,238,180,0.035)');
+  drawBand(438, 66, 1.2, 'rgba(0,0,0,0.13)');
+  drawBand(640, 78, 3.0, 'rgba(0,0,0,0.11)');
+
+  // 高原积雪（贴地层，压在丘陵之上）
+  drawSnow(t);
+
+  // 高低差：台地边缘 / 裂谷 / 山影
+  drawRelief(t);
+  drawTableland(t);
+
+  // ---- 前景压暗 ----
+  const fg = ctx.createLinearGradient(0, 1200, 0, WORLD.h);
+  fg.addColorStop(0, 'rgba(0,0,0,0)');
+  fg.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = fg;
+  ctx.fillRect(-300, 1200, WORLD.w + 600, 2400);
+}
+
+function drawBand(off, amp, phase, color) {
+  ctx.beginPath();
+  ctx.moveTo(-300, WORLD.h + 300);
+  for (let x = -300; x <= WORLD.w + 300; x += 70) {
+    const y = groundTopAt(x) + off
+      + Math.sin(x * 0.0022 + phase) * amp
+      + Math.sin(x * 0.0009 + phase * 2) * amp * 0.5;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(WORLD.w + 300, WORLD.h + 300);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+// ---------- 装饰 ----------
+function drawDeco(t) {
+  setLayer(1);
+
+  // 森林被孢子感染：紫色菌毯铺在树底下
+  drawBlight(t);
+
+  // 森林（树丛先垫一层暗色树冠，密林才有体积）
+  for (const d of deco.forest) {
+    if (d.shadow) {
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = '#0a1f12';
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y + d.size * 0.32, d.size * 0.62, d.size * 0.26, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  for (const d of deco.forest) {
+    ctx.globalAlpha = d.a;
+    ctx.font = d.size + 'px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(d.e, d.x, d.y);
+  }
+  ctx.globalAlpha = 1;
+
+  // 深林被孢子侵蚀：整片罩一层紫，越靠深处越浓
+  const vg = ctx.createRadialGradient(950, 980, 40, 950, 980, 440);
+  vg.addColorStop(0, 'rgba(128,60,198,0.20)');
+  vg.addColorStop(0.55, 'rgba(116,52,186,0.10)');
+  vg.addColorStop(1, 'rgba(104,46,172,0)');
+  ctx.fillStyle = vg;
+  ctx.beginPath();
+  ctx.ellipse(950, 980, 490, 305, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 发光的变异蘑菇
+  drawShrooms(t);
+
+  // 高原
+  for (const d of deco.plateau) {
+    ctx.globalAlpha = d.a;
+    ctx.font = d.size + 'px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(d.e, d.x, d.y);
+  }
+  ctx.globalAlpha = 1;
+
+  // 月球碎石
+  for (const d of deco.moon) {
+    ctx.globalAlpha = d.a;
+    ctx.font = d.size + 'px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(d.e, d.x, d.y);
+  }
+  ctx.globalAlpha = 1;
+
+  // 月球环形山（地面上）
+  for (let i = 0; i < 5; i++) {
+    const cx = 2250 + i * 210;
+    const cy = 900 + (i % 3) * 120;
+    const rx = 70 + i * 8, ry = 22 + (i % 2) * 6;
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(150,150,190,0.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 2, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  }
+
+  // 高原干裂纹（近景）
+  drawCracks();
+
+  // 沼泽水洼
+  for (const p of deco.ponds) drawPond(p, t);
+
+  // ===== 第2部剧情地标 =====
+  drawSnowfield();
+  drawClimateBorder(t);
+  drawStoryLandmarks(t);
+
+  // 萤火虫
+  for (const f of deco.fires) {
+    const x = f.x + Math.sin(t * f.s + f.p) * 26;
+    const y = f.y + Math.cos(t * f.s * 0.8 + f.p) * 18;
+    const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.6 + f.p));
+    ctx.fillStyle = 'rgba(220,255,150,' + a + ')';
+    ctx.beginPath(); ctx.arc(x, y, f.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(180,255,120,' + (a * 0.16) + ')';
+    ctx.beginPath(); ctx.arc(x, y, f.r * 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 紫色孢子（空气中飘）
+  drawSpores(t);
+
+  // 浮尘
+  for (const d of deco.dust) {
+    const x = ((d.x + t * 14 * d.s) % 3400);
+    const y = d.y + Math.sin(t * 0.7 + d.p) * 12;
+    ctx.fillStyle = 'rgba(220,210,190,' + (0.10 + d.s * 0.10) + ')';
+    ctx.beginPath(); ctx.arc(x, y, d.r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// ==================== 第2部剧情地标 ====================
+function drawStoryLandmarks(t) {
+  // ① 星陨坑：第1关坠星之夜砸出来的坑
+  (function () {
+    const x = 250, y = 1235;
+    const g = ctx.createRadialGradient(x, y, 8, x, y, 130);
+    g.addColorStop(0, 'rgba(10,14,26,0.96)');
+    g.addColorStop(0.62, 'rgba(18,26,44,0.85)');
+    g.addColorStop(1, 'rgba(20,28,46,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(x, y, 135, 46, 0, 0, Math.PI * 2); ctx.fill();
+    // 坑缘的冷光
+    const pulse = 0.5 + 0.5 * Math.sin(t * 1.6);
+    ctx.strokeStyle = 'rgba(120,180,255,' + (0.20 + pulse * 0.25) + ')';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(x, y - 2, 120, 40, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    // 坑里的陨石碎片
+    for (let i = 0; i < 5; i++) {
+      const a = -0.9 + i * 0.42, r = 26 + i * 8;
+      const px = x + Math.cos(a) * r * 1.9, py = y - Math.abs(Math.sin(a)) * r * 0.5;
+      ctx.fillStyle = 'rgba(150,200,255,' + (0.35 + 0.3 * Math.sin(t * 2 + i)) + ')';
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 7, py - 11); ctx.lineTo(px + 12, py + 3); ctx.closePath(); ctx.fill();
+    }
+  })();
+
+  // ② 哨塔残骸（第3关）
+  (function () {
+    const x = 800, y = 1150;
+    ctx.save();
+    ctx.translate(x, y);
+    // 塔基
+    ctx.fillStyle = 'rgba(38,42,52,0.95)';
+    ctx.fillRect(-34, -96, 68, 96);
+    ctx.fillStyle = 'rgba(52,58,70,0.95)';
+    ctx.fillRect(-26, -88, 40, 88);
+    // 塌掉的上半截
+    ctx.save();
+    ctx.translate(16, -96);
+    ctx.rotate(0.34);
+    ctx.fillStyle = 'rgba(44,48,58,0.95)';
+    ctx.fillRect(-16, -70, 30, 72);
+    ctx.fillStyle = 'rgba(24,28,36,0.9)';
+    ctx.fillRect(-8, -58, 12, 20);
+    ctx.restore();
+    // 窗洞的残灯
+    const fl = 0.4 + 0.4 * Math.sin(t * 5.3);
+    ctx.fillStyle = 'rgba(255,170,80,' + fl + ')';
+    ctx.fillRect(-12, -62, 10, 14);
+    // 断墙阴影
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(0, 4, 56, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  })();
+
+  // ③ 母舰残骸（第4关）
+  (function () {
+    const x = 1120, y = 1000;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.16);
+    // 船体
+    ctx.fillStyle = 'rgba(74,80,94,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(-150, 10); ctx.lineTo(-96, -46); ctx.lineTo(96, -34);
+    ctx.lineTo(150, 6); ctx.lineTo(84, 40); ctx.lineTo(-104, 44);
+    ctx.closePath(); ctx.fill();
+    // 甲板亮缝
+    ctx.strokeStyle = 'rgba(140,210,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-84, -20); ctx.lineTo(96, -10); ctx.stroke();
+    // 撕裂的舱门
+    ctx.fillStyle = 'rgba(16,20,28,0.95)';
+    ctx.beginPath(); ctx.moveTo(-10, 8); ctx.lineTo(34, -2); ctx.lineTo(40, 30); ctx.lineTo(-4, 34); ctx.closePath(); ctx.fill();
+    // 余烬
+    const fl = 0.35 + 0.35 * Math.sin(t * 3.1);
+    ctx.fillStyle = 'rgba(255,120,50,' + fl + ')';
+    ctx.beginPath(); ctx.arc(86, 26, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // 残骸上升的烟
+    for (let i = 0; i < 4; i++) {
+      const ph = (t * 0.14 + i / 4) % 1;
+      ctx.globalAlpha = (1 - ph) * 0.14;
+      ctx.fillStyle = '#c8cfe0';
+      ctx.beginPath();
+      ctx.arc(x + 60 + Math.sin(t * 0.7 + i) * 16, y - 50 - ph * 130, 22 + ph * 30, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  })();
+
+  // ④ 山口（第5关出谷之日）
+  (function () {
+    const x = 1500, y = 1150;
+    ctx.fillStyle = 'rgba(46,40,42,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(x - 190, y + 10); ctx.lineTo(x - 96, y - 150); ctx.lineTo(x - 40, y - 30); ctx.lineTo(x - 40, y + 10);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + 190, y + 10); ctx.lineTo(x + 104, y - 168); ctx.lineTo(x + 44, y - 26); ctx.lineTo(x + 44, y + 10);
+    ctx.closePath(); ctx.fill();
+    // 谷口的晨光缝隙
+    const lg = ctx.createLinearGradient(x, y - 120, x, y + 10);
+    lg.addColorStop(0, 'rgba(255,210,130,0.16)');
+    lg.addColorStop(1, 'rgba(255,210,130,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(x - 42, y - 130, 84, 140);
+  })();
+
+  // ⑤ 齿轮城堡（第6关）
+  (function () {
+    const x = 2050, y = 1120;
+    // 厂房
+    ctx.fillStyle = 'rgba(58,44,32,0.96)';
+    ctx.fillRect(x - 130, y - 70, 260, 70);
+    // 三根烟囱
+    const chims = [[-86, 150], [-20, 196], [70, 128]];
+    for (const [dx, h] of chims) {
+      ctx.fillStyle = 'rgba(70,52,36,0.98)';
+      ctx.fillRect(x + dx - 11, y - 70 - h, 22, h);
+      ctx.fillStyle = 'rgba(46,34,24,1)';
+      ctx.fillRect(x + dx - 14, y - 70 - h - 8, 28, 10);
+    }
+    // 炉光窗
+    const fl = 0.45 + 0.3 * Math.sin(t * 2.2);
+    for (let i = 0; i < 7; i++) {
+      ctx.fillStyle = 'rgba(255,160,60,' + (fl * (0.5 + 0.5 * Math.sin(t * 3 + i))) + ')';
+      ctx.fillRect(x - 118 + i * 34, y - 52, 16, 18);
+    }
+    // 烟
+    for (let c = 0; c < 3; c++) {
+      const [dx, h] = chims[c];
+      for (let i = 0; i < 3; i++) {
+        const ph = (t * 0.12 + i / 3 + c * 0.2) % 1;
+        ctx.globalAlpha = (1 - ph) * 0.16;
+        ctx.fillStyle = '#d8c8b0';
+        ctx.beginPath();
+        ctx.arc(x + dx + Math.sin(t * 0.6 + i) * 14, y - 78 - h - ph * 120, 18 + ph * 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  })();
+
+  // ⑥ 培养皿塔（第7关）
+  (function () {
+    const x = 2380, y = 1000;
+    for (let i = 0; i < 3; i++) {
+      const cx = x - 56 + i * 56, h = 92 + i * 10;
+      const g = ctx.createLinearGradient(cx, y - h, cx, y);
+      g.addColorStop(0, 'rgba(120,255,180,0.16)');
+      g.addColorStop(0.5, 'rgba(90,230,150,0.30)');
+      g.addColorStop(1, 'rgba(60,180,120,0.12)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - 18, y - h, 36, h);
+      ctx.strokeStyle = 'rgba(150,255,200,0.30)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 18, y - h, 36, h);
+      // 罐底的光
+      ctx.fillStyle = 'rgba(120,255,180,' + (0.18 + 0.12 * Math.sin(t * 2 + i)) + ')';
+      ctx.beginPath(); ctx.ellipse(cx, y - 6, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  })();
+
+  // ⑦ 王宫宴会厅（第8关）
+  (function () {
+    const x = 2900, y = 1120;
+    // 红毯
+    const rg = ctx.createLinearGradient(x, y - 30, x, y + 40);
+    rg.addColorStop(0, 'rgba(150,30,38,0.85)');
+    rg.addColorStop(1, 'rgba(90,14,20,0.55)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(x - 60, y - 150); ctx.lineTo(x + 60, y - 150);
+    ctx.lineTo(x + 150, y + 52); ctx.lineTo(x - 150, y + 52);
+    ctx.closePath(); ctx.fill();
+    // 两根列柱
+    for (const dx of [-118, 118]) {
+      ctx.fillStyle = 'rgba(86,64,40,0.96)';
+      ctx.fillRect(x + dx - 15, y - 190, 30, 200);
+      ctx.fillStyle = 'rgba(226,178,96,0.85)';
+      ctx.fillRect(x + dx - 19, y - 198, 38, 12);
+      ctx.fillRect(x + dx - 19, y - 6, 38, 10);
+    }
+    // 门楣
+    ctx.fillStyle = 'rgba(64,46,30,0.97)';
+    ctx.fillRect(x - 140, y - 216, 280, 22);
+    // 吊灯的烛光
+    const glow = ctx.createRadialGradient(x, y - 232, 6, x, y - 232, 130);
+    glow.addColorStop(0, 'rgba(255,205,110,0.42)');
+    glow.addColorStop(1, 'rgba(255,180,80,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x, y - 232, 130, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,225,150,' + (0.7 + 0.3 * Math.sin(t * 4)) + ')';
+    ctx.beginPath(); ctx.arc(x, y - 232, 7, 0, Math.PI * 2); ctx.fill();
+  })();
+}
+
+// ==================== 沙漠 / 雪岭 分界崖 ====================
+function drawClimateBorder(t) {
+  const bx = 3462;
+  const gy = groundTopAt(bx);
+  ctx.save();
+  // 崖壁：一道锯齿状的岩壁，西边是沙色、东边开始结霜
+  ctx.fillStyle = 'rgba(52,44,38,0.97)';
+  ctx.beginPath();
+  ctx.moveTo(bx - 26, gy + 120);
+  ctx.lineTo(bx - 18, gy - 40);
+  ctx.lineTo(bx - 6, gy - 96);
+  ctx.lineTo(bx + 10, gy - 54);
+  ctx.lineTo(bx + 22, gy - 118);
+  ctx.lineTo(bx + 34, gy - 48);
+  ctx.lineTo(bx + 26, gy + 120);
+  ctx.closePath();
+  ctx.fill();
+  // 崖顶积雪
+  ctx.fillStyle = 'rgba(232,242,255,0.92)';
+  ctx.beginPath();
+  ctx.moveTo(bx - 6, gy - 96);
+  ctx.lineTo(bx + 10, gy - 54);
+  ctx.lineTo(bx + 22, gy - 118);
+  ctx.lineTo(bx + 30, gy - 70);
+  ctx.quadraticCurveTo(bx + 14, gy - 74, bx + 6, gy - 84);
+  ctx.closePath();
+  ctx.fill();
+  // 西侧的沙尘、东侧的雪雾
+  const dust = ctx.createLinearGradient(bx - 260, 0, bx + 4, 0);
+  dust.addColorStop(0, 'rgba(190,150,90,0)');
+  dust.addColorStop(1, 'rgba(190,150,90,0.16)');
+  ctx.fillStyle = dust;
+  ctx.fillRect(bx - 260, gy - 180, 264, 300);
+  const frost = ctx.createLinearGradient(bx, 0, bx + 260, 0);
+  frost.addColorStop(0, 'rgba(190,220,255,0.20)');
+  frost.addColorStop(1, 'rgba(190,220,255,0)');
+  ctx.fillStyle = frost;
+  ctx.fillRect(bx, gy - 180, 260, 300);
+  // 地上一条明显的界线
+  ctx.strokeStyle = 'rgba(210,235,255,0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(bx + 30, gy + 120);
+  ctx.quadraticCurveTo(bx + 70, gy + 60, bx + 150, gy + 66);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ==================== 雪岭：地表积雪 + 飘雪 ====================
+function drawSnowfield(t) {
+  // 雪岭段（4000~4800）的地面积雪
+  for (let x = 3460; x < 4820; x += 44) {
+    const gy = groundTopAt(x) + 26 + ((x * 37) % 30);
+    const rx = 60 + ((x * 13) % 40), ry = 16 + ((x * 7) % 10);
+    const g = ctx.createRadialGradient(x, gy, 2, x, gy, rx);
+    g.addColorStop(0, 'rgba(238,246,255,0.34)');
+    g.addColorStop(0.7, 'rgba(210,228,255,0.16)');
+    g.addColorStop(1, 'rgba(200,220,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(x, gy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // 谷口附近的雪坡
+  const sg = ctx.createLinearGradient(3930, 560, 3930, 780);
+  sg.addColorStop(0, 'rgba(225,238,255,0.20)');
+  sg.addColorStop(1, 'rgba(225,238,255,0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.moveTo(3900, 700); ctx.quadraticCurveTo(4030, 600, 4200, 690);
+  ctx.lineTo(4200, 780); ctx.lineTo(3900, 780); ctx.closePath(); ctx.fill();
+}
+
+function drawSnowfall(t) {
+  // 只在雪岭段下雪
+  for (let i = 0; i < 110; i++) {
+    const seed = i * 9301 + 49297;
+    const baseX = 3440 + ((seed % 1000) / 1000) * 1340;
+    const drift = Math.sin(t * 0.5 + i) * 16;
+    const x = baseX + drift;
+    const y = ((i * 137 + t * 26) % 660) + 40;
+    const r = 1.2 + ((seed % 7) / 7) * 2.2;
+    ctx.fillStyle = 'rgba(235,245,255,' + (0.25 + 0.35 * Math.abs(Math.sin(t * 0.8 + i))) + ')';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// ==================== 夜色统一调色 ====================
+function drawNightGrade() {
+  const g = ctx.createLinearGradient(0, 0, WORLD.w, 0);
+  g.addColorStop(0.00, 'rgba(6,14,32,0.46)');
+  g.addColorStop(0.18, 'rgba(8,16,36,0.42)');
+  g.addColorStop(0.34, 'rgba(22,20,32,0.34)');
+  g.addColorStop(0.50, 'rgba(38,28,24,0.26)');
+  g.addColorStop(0.66, 'rgba(56,30,18,0.14)');
+  g.addColorStop(0.82, 'rgba(66,26,16,0.12)');
+  g.addColorStop(1.00, 'rgba(38,8,12,0.20)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-400, -600, WORLD.w + 800, WORLD.h + 1200);
+}
+
+function drawCracks() {
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const c of deco.cracks) {
+    ctx.strokeStyle = 'rgba(0,0,0,' + c.a + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.lineTo(c.x + c.len * 0.45, c.y + c.len * 0.16);
+    ctx.lineTo(c.x + c.len, c.y + c.len * 0.06);
+    ctx.moveTo(c.x + c.len * 0.30, c.y + c.len * 0.11);
+    ctx.lineTo(c.x + c.len * 0.42, c.y + c.len * 0.44);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPond(p, t) {
+  ctx.save();
+  const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.rx);
+  g.addColorStop(0, 'rgba(64,128,96,0.60)');
+  g.addColorStop(0.65, 'rgba(32,74,62,0.48)');
+  g.addColorStop(1, 'rgba(18,42,38,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 水面反光
+  ctx.strokeStyle = 'rgba(170,225,190,0.20)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y - 2, p.rx * 0.66, p.ry * 0.5, 0, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+
+  // 气泡
+  for (let i = 0; i < 4; i++) {
+    const bx = p.x + Math.sin(t * 0.6 + i * 2.1) * p.rx * 0.45;
+    const by = p.y + Math.cos(t * 0.5 + i * 1.7) * p.ry * 0.4;
+    ctx.fillStyle = 'rgba(190,240,200,0.10)';
+    ctx.beginPath(); ctx.arc(bx, by, 2 + (i % 2), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- 森林感染 ----------
+function drawBlight(t) {
+  for (const b of deco.blight) {
+    const pulse = 0.75 + 0.25 * Math.sin(t * 0.8 + b.p);
+    const g = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, b.r);
+    g.addColorStop(0, 'rgba(152,82,226,' + (b.a * pulse * 1.5) + ')');
+    g.addColorStop(0.55, 'rgba(118,58,188,' + (b.a * pulse * 0.75) + ')');
+    g.addColorStop(1, 'rgba(88,38,148,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y, b.r, b.r * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 菌丝
+    ctx.strokeStyle = 'rgba(172,112,238,' + (b.a * 1.1) + ')';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 3; i++) {
+      const a0 = b.p + i * 2.1;
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(a0) * b.r * 0.16, b.y + Math.sin(a0) * b.r * 0.07);
+      ctx.quadraticCurveTo(
+        b.x + Math.cos(a0 + 0.5) * b.r * 0.6, b.y + Math.sin(a0 + 0.5) * b.r * 0.24,
+        b.x + Math.cos(a0 + 0.95) * b.r * 0.96, b.y + Math.sin(a0 + 0.95) * b.r * 0.36
+      );
+      ctx.stroke();
+    }
+  }
+}
+
+function drawShrooms(t) {
+  for (const s of deco.shrooms) {
+    const pulse = 0.7 + 0.3 * Math.sin(t * 1.6 + s.p);
+    const r = 14 * s.s;
+
+    const g = ctx.createRadialGradient(s.x, s.y - 6 * s.s, 2, s.x, s.y - 6 * s.s, r * 2.4);
+    g.addColorStop(0, 'rgba(182,122,255,' + (0.20 * pulse) + ')');
+    g.addColorStop(1, 'rgba(140,80,220,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(s.x, s.y - 6 * s.s, r * 2.4, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(228,222,242,0.85)';
+    ctx.fillRect(s.x - 1.6 * s.s, s.y - 8 * s.s, 3.2 * s.s, 9 * s.s);
+
+    ctx.fillStyle = 'rgba(152,92,228,' + (0.72 + 0.28 * pulse) + ')';
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y - 9 * s.s, 7.5 * s.s, 5.2 * s.s, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(228,196,255,0.9)';
+    ctx.beginPath(); ctx.arc(s.x - 2.4 * s.s, s.y - 11 * s.s, 1.1 * s.s, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(s.x + 2.2 * s.s, s.y - 10 * s.s, 0.9 * s.s, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawSpores(t) {
+  for (const s of deco.spores) {
+    const y = s.y - ((t * 16 * s.s) % 100);
+    const x = s.x + Math.sin(t * 0.7 * s.s + s.p) * 22;
+    const a = 0.30 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.4 + s.p));
+    ctx.fillStyle = 'rgba(150,90,230,' + (a * 0.18) + ')';
+    ctx.beginPath(); ctx.arc(x, y, s.r * 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(196,140,255,' + a + ')';
+    ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// ---------- 高低差：台地 / 裂谷 / 山影 ----------
+function drawRelief(t) {
+  // 雪山投在高原上的长影（画面里最强的"高度"暗示）
+  const shadows = [
+    { x: 1230, y: 720, w: 430, len: 250, a: 0.15 },
+    { x: 1560, y: 706, w: 540, len: 320, a: 0.13 },
+    { x: 1900, y: 716, w: 470, len: 270, a: 0.12 }
+  ];
+  for (const s of shadows) {
+    const g = ctx.createLinearGradient(s.x, s.y, s.x + s.len, s.y + s.len * 0.5);
+    g.addColorStop(0, 'rgba(8,6,12,' + s.a + ')');
+    g.addColorStop(1, 'rgba(8,6,12,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(s.x - s.w / 2, s.y);
+    ctx.lineTo(s.x + s.w / 2, s.y);
+    ctx.lineTo(s.x + s.w / 2 + s.len, s.y + s.len * 0.5);
+    ctx.lineTo(s.x - s.w / 2 + s.len * 0.85, s.y + s.len * 0.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+
+  // 月面裂谷（深色的地缝，缝底透紫光）
+  drawRift(2560, 1128, 400, t);
+}
+
+function drawTableland(t) {
+  const edgeY = 1280;
+  const pts = [];
+  for (let x = -320; x <= WORLD.w + 320; x += 44) {
+    pts.push({
+      x: x,
+      y: edgeY
+        + Math.sin(x * 0.0017 + 0.7) * 34
+        + Math.sin(x * 0.00062) * 20
+        + Math.sin(x * 0.0043) * 6
+    });
+  }
+
+  // 崖壁
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (const p of pts) ctx.lineTo(p.x, p.y);
+  for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i].x, pts[i].y + 210);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, edgeY - 20, 0, edgeY + 210);
+  g.addColorStop(0, 'rgba(112,90,66,0.97)');
+  g.addColorStop(0.30, 'rgba(74,58,44,0.99)');
+  g.addColorStop(0.72, 'rgba(40,32,27,1)');
+  g.addColorStop(1, 'rgba(12,11,15,1)');
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  // 崖壁竖向岩纹（粗细不一，避免像一条黑带）
+  for (let i = 0; i < pts.length; i += 2) {
+    const p = pts[i];
+    const len = 60 + ((i * 37) % 110);
+    ctx.strokeStyle = 'rgba(0,0,0,' + (0.10 + ((i * 13) % 7) * 0.018) + ')';
+    ctx.lineWidth = 2 + ((i * 5) % 3);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y + 6);
+    ctx.lineTo(p.x + ((i % 3) - 1) * 7, p.y + len);
+    ctx.stroke();
+  }
+  // 少量受光的岩棱
+  for (let i = 3; i < pts.length; i += 7) {
+    const p = pts[i];
+    ctx.strokeStyle = 'rgba(255,215,160,0.10)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y + 8);
+    ctx.lineTo(p.x + 4, p.y + 90);
+    ctx.stroke();
+  }
+
+  // 崖顶受光边 + 下方暗边
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (const p of pts) ctx.lineTo(p.x, p.y);
+  ctx.strokeStyle = 'rgba(255,242,196,0.55)';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y + 7);
+  for (const p of pts) ctx.lineTo(p.x, p.y + 7);
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // 崖顶的草与碎石
+  for (let i = 0; i < pts.length; i += 2) {
+    if ((i * 7) % 5 > 1) continue;
+    const p = pts[i];
+    ctx.strokeStyle = 'rgba(16,24,16,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - 1);
+    ctx.lineTo(p.x - 3, p.y - 10);
+    ctx.moveTo(p.x + 4, p.y - 1);
+    ctx.lineTo(p.x + 8, p.y - 8);
+    ctx.stroke();
+  }
+
+  // 谷底：远山剪影
+  ctx.beginPath();
+  ctx.moveTo(-320, edgeY + 470);
+  for (let x = -320; x <= WORLD.w + 320; x += 70) {
+    ctx.lineTo(x, edgeY + 268 + Math.sin(x * 0.004) * 26 + Math.sin(x * 0.0013) * 16);
+  }
+  ctx.lineTo(WORLD.w + 320, edgeY + 470);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(9,9,15,0.92)';
+  ctx.fill();
+
+  // 谷底雾带
+  for (let i = 0; i < 3; i++) {
+    const fy = edgeY + 150 + i * 46;
+    const fg2 = ctx.createLinearGradient(0, fy, 0, fy + 60);
+    fg2.addColorStop(0, 'rgba(120,140,170,0)');
+    fg2.addColorStop(0.5, 'rgba(120,140,170,' + (0.05 - i * 0.012) + ')');
+    fg2.addColorStop(1, 'rgba(120,140,170,0)');
+    ctx.fillStyle = fg2;
+    ctx.fillRect(-320, fy, WORLD.w + 640, 60);
+  }
+
+  // 底部压黑
+  const fog = ctx.createLinearGradient(0, edgeY + 180, 0, edgeY + 520);
+  fog.addColorStop(0, 'rgba(6,6,10,0)');
+  fog.addColorStop(1, 'rgba(4,4,8,0.95)');
+  ctx.fillStyle = fog;
+  ctx.fillRect(-320, edgeY + 180, WORLD.w + 640, 340);
+}
+
+function drawLedge(x, y, w, h) {
+  // 台阶投影
+  ctx.fillStyle = 'rgba(0,0,0,0.20)';
+  ctx.beginPath();
+  ctx.ellipse(x + 8, y + h * 0.7, w * 0.54, h * 0.52, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 立面
+  const fg = ctx.createLinearGradient(0, y, 0, y + h);
+  fg.addColorStop(0, 'rgba(96,78,58,0.95)');
+  fg.addColorStop(1, 'rgba(46,36,28,0.96)');
+  ctx.fillStyle = fg;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, y);
+  ctx.lineTo(x + w / 2, y + 5);
+  ctx.lineTo(x + w / 2 - 12, y + h);
+  ctx.lineTo(x - w / 2 + 16, y + h + 5);
+  ctx.closePath();
+  ctx.fill();
+
+  // 顶缘受光
+  ctx.strokeStyle = 'rgba(255,232,180,0.38)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, y);
+  ctx.lineTo(x + w / 2, y + 5);
+  ctx.stroke();
+
+  // 竖向岩纹
+  ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+  ctx.lineWidth = 1.6;
+  for (let i = 1; i < 6; i++) {
+    const tx = x - w / 2 + w * (i / 6);
+    ctx.beginPath();
+    ctx.moveTo(tx, y + 3);
+    ctx.lineTo(tx + 3, y + h * 0.92);
+    ctx.stroke();
+  }
+}
+
+function drawRift(cx, cy, w, t) {
+  const depth = 64;
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, cy);
+  for (let i = 1; i <= 12; i++) {
+    const px = cx - w / 2 + (w / 12) * i;
+    const py = cy + ((i % 2) ? 8 : -7) + Math.sin(i * 1.9) * 5;
+    ctx.lineTo(px, py);
+  }
+  ctx.lineTo(cx + w / 2 - 8, cy + depth);
+  ctx.lineTo(cx - w / 2 + 10, cy + depth + 8);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, cy - 10, 0, cy + depth);
+  g.addColorStop(0, 'rgba(5,4,10,0.95)');
+  g.addColorStop(0.7, 'rgba(24,12,40,0.85)');
+  g.addColorStop(1, 'rgba(60,26,90,0.55)');
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  // 缝底紫光
+  const pulse = 0.6 + 0.4 * Math.sin(t * 1.3);
+  const rg = ctx.createRadialGradient(cx, cy + depth * 0.7, 4, cx, cy + depth * 0.7, w * 0.42);
+  rg.addColorStop(0, 'rgba(170,90,255,' + (0.16 * pulse) + ')');
+  rg.addColorStop(1, 'rgba(120,50,200,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + depth * 0.7, w * 0.42, depth * 0.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 左缘受光
+  ctx.strokeStyle = 'rgba(210,210,245,0.30)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, cy);
+  for (let i = 1; i <= 6; i++) {
+    const px = cx - w / 2 + (w / 12) * i;
+    ctx.lineTo(px, cy + ((i % 2) ? 8 : -7) + Math.sin(i * 1.9) * 5);
+  }
+  ctx.stroke();
+}
+
+// ---------- 高原积雪 ----------
+function drawSnow(t) {
+  for (const s of deco.snow) {
+    const g = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, s.r);
+    g.addColorStop(0, 'rgba(248,251,255,' + s.a + ')');
+    g.addColorStop(0.55, 'rgba(228,238,255,' + (s.a * 0.66) + ')');
+    g.addColorStop(1, 'rgba(205,220,250,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y, s.r, s.r * 0.26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const tw = 0.5 + 0.5 * Math.sin(t * 1.2 + s.p);
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.05 + tw * 0.09) + ')';
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y - 2, s.r * 0.45, s.r * 0.07, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// ---------- 雪山（远景）----------
+function drawPeaks() {
+  const peaks = [
+    { x: 1185, w: 430, h: 230 },
+    { x: 1510, w: 560, h: 310 },
+    { x: 1870, w: 470, h: 260 },
+    { x: 2120, w: 360, h: 190 }
+  ];
+  for (const p of peaks) {
+    const baseY = 690;
+    const topY = baseY - p.h;
+
+    ctx.beginPath();
+    ctx.moveTo(p.x - p.w / 2, baseY + 160);
+    ctx.lineTo(p.x - p.w * 0.20, topY + 26);
+    ctx.lineTo(p.x - p.w * 0.06, topY + 52);
+    ctx.lineTo(p.x + p.w * 0.08, topY);
+    ctx.lineTo(p.x + p.w * 0.22, topY + 56);
+    ctx.lineTo(p.x + p.w * 0.36, topY + 30);
+    ctx.lineTo(p.x + p.w / 2, baseY + 160);
+    ctx.closePath();
+
+    const pg = ctx.createLinearGradient(0, topY, 0, baseY + 60);
+    pg.addColorStop(0, 'rgba(104,102,122,0.95)');
+    pg.addColorStop(0.5, 'rgba(78,64,64,0.95)');
+    pg.addColorStop(1, 'rgba(52,38,32,0.96)');
+    ctx.fillStyle = pg;
+    ctx.fill();
+
+    // 雪冠（锯齿下缘）
+    const snowY = topY + p.h * 0.30;
+    ctx.beginPath();
+    ctx.moveTo(p.x - p.w * 0.20, snowY + 6);
+    ctx.lineTo(p.x - p.w * 0.06, topY + 40);
+    ctx.lineTo(p.x + p.w * 0.08, topY);
+    ctx.lineTo(p.x + p.w * 0.22, topY + 44);
+    ctx.lineTo(p.x + p.w * 0.32, snowY + 2);
+    for (let sx = p.x + p.w * 0.32; sx >= p.x - p.w * 0.20; sx -= 16) {
+      ctx.lineTo(sx, snowY + Math.sin(sx * 0.12) * 9 + 4);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(236,244,255,0.92)';
+    ctx.fill();
+
+    // 雪面被夕阳照亮的一侧
+    ctx.strokeStyle = 'rgba(255,205,160,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.x - p.w * 0.20, snowY + 6);
+    ctx.lineTo(p.x - p.w * 0.06, topY + 40);
+    ctx.lineTo(p.x + p.w * 0.08, topY);
+    ctx.stroke();
+  }
+}
+
+// ---------- 航空基地 ----------
+function drawAirbase(cx, cy, t) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1.12, 1.12);
+
+  // 土坪 + 阴影：让基地"坐"进地里，而不是贴上去
+  ctx.fillStyle = 'rgba(28,20,14,0.30)';
+  ctx.beginPath();
+  ctx.ellipse(10, 34, 322, 80, -0.03, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(80,68,50,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 18, 292, 64, -0.03, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.rotate(-0.05);
+
+  // 跑道
+  const rg = ctx.createLinearGradient(0, -24, 0, 44);
+  rg.addColorStop(0, 'rgba(102,108,116,0.88)');
+  rg.addColorStop(1, 'rgba(56,60,66,0.92)');
+  ctx.fillStyle = rg;
+  roundRect(ctx, -212, -24, 424, 66, 8);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, -212, -24, 424, 66, 8);
+  ctx.stroke();
+
+  // 中线
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([22, 16]);
+  ctx.lineDashOffset = -t * 20;
+  ctx.beginPath(); ctx.moveTo(-196, 9); ctx.lineTo(196, 9); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 边灯
+  for (let i = 0; i < 10; i++) {
+    const lx = -190 + i * 42;
+    const on = (Math.floor(t * 2.4) + i) % 3 === 0;
+    ctx.fillStyle = on ? 'rgba(255,222,130,0.9)' : 'rgba(255,222,130,0.18)';
+    ctx.beginPath(); ctx.arc(lx, -27, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = on ? 'rgba(255,222,130,0.5)' : 'rgba(255,222,130,0.12)';
+    ctx.beginPath(); ctx.arc(lx, 40, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 机库（跑道后侧）
+  for (let i = 0; i < 2; i++) {
+    const hx = -126 + i * 92;
+    ctx.fillStyle = 'rgba(50,57,64,0.96)';
+    ctx.beginPath();
+    ctx.moveTo(hx - 34, -20);
+    ctx.quadraticCurveTo(hx, -76, hx + 34, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.beginPath();
+    ctx.moveTo(hx - 27, -20);
+    ctx.quadraticCurveTo(hx, -68, hx + 27, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(18,22,26,0.55)';
+    ctx.fillRect(hx - 12, -36, 24, 16);
+  }
+
+  // 塔台（跑道右端）
+  ctx.fillStyle = 'rgba(43,49,55,0.98)';
+  ctx.fillRect(150, -98, 20, 76);
+  ctx.fillStyle = 'rgba(59,67,75,0.98)';
+  roundRect(ctx, 138, -116, 44, 22, 4);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(150,220,255,0.6)';
+  ctx.fillRect(143, -112, 34, 12);
+  ctx.strokeStyle = 'rgba(43,49,55,0.98)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(160, -116); ctx.lineTo(160, -140); ctx.stroke();
+  const blink = Math.sin(t * 4) > 0;
+  ctx.fillStyle = blink ? '#ff6b6b' : 'rgba(255,107,107,0.25)';
+  ctx.beginPath(); ctx.arc(160, -142, 3, 0, Math.PI * 2); ctx.fill();
+
+  // 跑道上的运输机剪影（俯视）
+  ctx.save();
+  ctx.translate(-46, 9);
+  ctx.fillStyle = 'rgba(18,22,26,0.9)';
+  ctx.beginPath(); ctx.ellipse(0, 0, 44, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-4, -1); ctx.lineTo(-26, -22); ctx.lineTo(-8, -22); ctx.lineTo(14, -1);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-4, 1); ctx.lineTo(-26, 22); ctx.lineTo(-8, 22); ctx.lineTo(14, 1);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-34, 0); ctx.lineTo(-50, -12); ctx.lineTo(-40, -12); ctx.lineTo(-26, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawTemple(x, y, t) {
+  ctx.save();
+  // 台基
+  ctx.fillStyle = '#15101f';
+  ctx.beginPath();
+  ctx.moveTo(x - 190, y + 60);
+  ctx.lineTo(x - 130, y - 60);
+  ctx.lineTo(x + 130, y - 60);
+  ctx.lineTo(x + 190, y + 60);
+  ctx.closePath();
+  ctx.fill();
+
+  // 上层
+  ctx.fillStyle = '#1d1629';
+  ctx.beginPath();
+  ctx.moveTo(x - 120, y - 60);
+  ctx.lineTo(x - 78, y - 150);
+  ctx.lineTo(x + 78, y - 150);
+  ctx.lineTo(x + 120, y - 60);
+  ctx.closePath();
+  ctx.fill();
+
+  // 边框
+  ctx.strokeStyle = 'rgba(190,140,255,0.35)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 窗（紫光呼吸）
+  const pulse = 0.5 + 0.5 * Math.sin(t * 1.6);
+  for (let i = 0; i < 3; i++) {
+    const wx = x - 62 + i * 62;
+    const wy = y - 6;
+    const gg = ctx.createRadialGradient(wx, wy, 2, wx, wy, 34);
+    gg.addColorStop(0, 'rgba(190,120,255,' + (0.55 + pulse * 0.35) + ')');
+    gg.addColorStop(1, 'rgba(120,60,200,0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(wx, wy, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(225,190,255,' + (0.7 + pulse * 0.3) + ')';
+    roundRect(ctx, wx - 7, wy - 16, 14, 32, 5);
+    ctx.fill();
+  }
+
+  // 顶部尖饰
+  ctx.fillStyle = 'rgba(200,160,255,0.75)';
+  ctx.beginPath();
+  ctx.moveTo(x, y - 192);
+  ctx.lineTo(x - 12, y - 150);
+  ctx.lineTo(x + 12, y - 150);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// ---------- 区域标题 ----------
+// 大地图底部只标"章"，一章一个大字（和第一部一致）
+const CHAPTERS = [
+  { name: '第 一 章 · 起 源', sub: '星 陨 之 林 · 菌 丝 之 谷 · 残 骸 荒 原', x: 700,  y: 1180, start: 0,  accent: '#8fc0ff' },
+  { name: '第 二 章 · 黄 铜 与 谎 言', sub: '齿 轮 城 堡 · 王 宫 宴 会 厅',                 x: 2340, y: 1180, start: 5,  accent: '#ffc46b' },
+  { name: '第 三 章 · 雪 岭 终 誓',   sub: '翡 翠 之 谷 · 雪 岭',                             x: 4120, y: 1180, start: 8,  accent: '#b9c8ff' }
+];
+
+function drawRegionLabels() {
+  setLayer(1);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const r of CHAPTERS) {
+    const unlocked = clearedCount() >= r.start;
+    ctx.globalAlpha = unlocked ? 0.13 : 0.055;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 104px ' + FONT_CN;
+    ctx.fillText(r.name, r.x, r.y);
+
+    ctx.globalAlpha = unlocked ? 0.34 : 0.14;
+    ctx.fillStyle = r.accent;
+    ctx.font = '17px ' + FONT_UI;
+    ctx.fillText(r.sub, r.x, r.y + 72);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- 路线 ----------
+function drawRoute(t) {
+  setLayer(1);
+  if (routePts.length < 2) return;
+
+  // 底
+  ctx.beginPath();
+  ctx.moveTo(routePts[0].x, routePts[0].y);
+  for (let i = 1; i < routePts.length; i++) ctx.lineTo(routePts[i].x, routePts[i].y);
+  ctx.strokeStyle = 'rgba(0,0,0,0.30)';
+  ctx.lineWidth = 18;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // 已走过的路（金色）
+  const cleared = clearedCount();
+  const litEnd = Math.min(routePts.length - 1, Math.max(0, cleared * ROUTE_STEPS));
+  if (litEnd > 0) {
+    ctx.beginPath();
+    ctx.moveTo(routePts[0].x, routePts[0].y);
+    for (let i = 1; i <= litEnd; i++) ctx.lineTo(routePts[i].x, routePts[i].y);
+    ctx.strokeStyle = 'rgba(255,206,90,0.55)';
+    ctx.lineWidth = 7;
+    ctx.shadowColor = 'rgba(255,190,60,0.8)';
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = 'rgba(255,240,180,0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // 下一段（虚线流动）
+  if (cleared < LEVELS.length) {
+    const from = Math.min(routePts.length - 1, cleared * ROUTE_STEPS);
+    const to = Math.min(routePts.length - 1, (cleared + 1) * ROUTE_STEPS);
+    if (to > from) {
+      ctx.beginPath();
+      ctx.moveTo(routePts[from].x, routePts[from].y);
+      for (let i = from + 1; i <= to; i++) ctx.lineTo(routePts[i].x, routePts[i].y);
+      ctx.setLineDash([12, 12]);
+      ctx.lineDashOffset = -t * 30;
+      ctx.strokeStyle = 'rgba(255,212,59,0.75)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+}
+
+// ---------- 旗帜 ----------
+function drawFlags(t) {
+  setLayer(1);
+  for (const lv of LEVELS) {
+    const st = levelState(lv.id);
+    const hover = (hoverId === lv.id);
+    drawFlag(lv, st, t, hover);
+  }
+}
+
+function drawFlag(lv, st, t, hover) {
+  const isBoss = !!lv.boss;
+  let s = (isBoss ? 1.24 : 1);
+  if (hover) s *= 1.08;
+
+  const available = (st === 'next');
+  const locked = (st === 'locked');
+  const done = (st === 'done');
+
+  const bob = available ? Math.sin(t * 2.2) * 3.5 : 0;
+  const bx = lv.x;
+  const by = lv.y + bob;
+
+  // 阴影
+  ctx.globalAlpha = locked ? 0.30 : 0.5;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(bx, by + 6, 24 * s, 8 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // 可挑战光环
+  if (available) {
+    const pulse = (Math.sin(t * 2.6) + 1) / 2;
+    ctx.save();
+    ctx.globalAlpha = 0.18 + pulse * 0.20;
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath();
+    ctx.ellipse(bx, by + 6, (30 + pulse * 16) * s, (10 + pulse * 6) * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.45 + pulse * 0.35;
+    ctx.strokeStyle = '#ffe08a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(bx, by + 6, (34 + pulse * 20) * s, (12 + pulse * 7) * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const alpha = locked ? 0.55 : 1;
+  ctx.globalAlpha = alpha;
+
+  const topY = by - 92 * s;
+
+  // 旗杆
+  const pg = ctx.createLinearGradient(bx, by, bx, topY);
+  if (locked) { pg.addColorStop(0, '#4a4f55'); pg.addColorStop(1, '#7d848b'); }
+  else { pg.addColorStop(0, '#8a6a3a'); pg.addColorStop(1, '#e8cf94'); }
+  ctx.strokeStyle = pg;
+  ctx.lineWidth = 4.2 * s;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx, topY);
+  ctx.stroke();
+
+  // 杆顶球
+  ctx.fillStyle = locked ? '#6f757c' : (isBoss ? '#ff8a8a' : '#ffd43b');
+  ctx.beginPath(); ctx.arc(bx, topY - 3 * s, 4.4 * s, 0, Math.PI * 2); ctx.fill();
+
+  // 旗面
+  const fw = (isBoss ? 66 : 58) * s;
+  const fh = 36 * s;
+  const wave = Math.sin(t * 3 + lv.id * 1.7) * 3 * s;
+  const top = topY + 6 * s;
+
+  let c1, c2, edge;
+  const dcl = (state.diffCleared || {})[lv.id];
+  if (done && dcl === 'hard') { c1 = '#ff7b6b'; c2 = '#a11f2a'; edge = 'rgba(255,200,190,.95)'; }
+  else if (done && dcl === 'easy') { c1 = '#5be08a'; c2 = '#1f8f52'; edge = 'rgba(190,255,215,.92)'; }
+  else if (done) { c1 = '#f3c33f'; c2 = '#c98a1e'; edge = 'rgba(255,235,170,.9)'; }
+  else if (available) { c1 = '#6fe08a'; c2 = '#2f9e52'; edge = 'rgba(190,255,205,.95)'; }
+  else { c1 = '#5d646c'; c2 = '#3d434a'; edge = 'rgba(150,160,170,.5)'; }
+
+  ctx.beginPath();
+  ctx.moveTo(bx, top);
+  ctx.bezierCurveTo(bx + fw * 0.35, top - 2 * s + wave, bx + fw * 0.7, top + 4 * s + wave, bx + fw, top + wave);
+  ctx.lineTo(bx + fw * 0.84, top + fh * 0.55 + wave * 0.6);
+  ctx.lineTo(bx + fw, top + fh + wave);
+  ctx.bezierCurveTo(bx + fw * 0.7, top + fh + 3 * s + wave, bx + fw * 0.35, top + fh - 2 * s + wave, bx, top + fh);
+  ctx.closePath();
+
+  const fg = ctx.createLinearGradient(bx, top, bx, top + fh);
+  fg.addColorStop(0, c1);
+  fg.addColorStop(1, c2);
+  ctx.fillStyle = fg;
+  ctx.fill();
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // 旗面编号
+  ctx.fillStyle = done ? (dcl === 'hard' ? 'rgba(255,240,235,.95)' : 'rgba(60,38,0,.92)') : (available ? 'rgba(8,48,20,.92)' : 'rgba(225,230,235,.75)');
+  ctx.font = 'bold ' + (20 * s) + 'px ' + FONT_UI;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(lv.id), bx + fw * 0.40, top + fh * 0.55 + wave * 0.4);
+
+  // 顶部徽章
+  const badgeY = topY - 20 * s;
+  ctx.beginPath();
+  ctx.arc(bx, badgeY, 13.5 * s, 0, Math.PI * 2);
+  ctx.fillStyle = locked ? 'rgba(30,34,40,.9)' : 'rgba(10,26,18,.92)';
+  ctx.fill();
+  ctx.strokeStyle = done ? 'rgba(255,212,59,.75)' : (available ? 'rgba(120,240,150,.75)' : 'rgba(130,140,150,.5)');
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.font = (15 * s) + 'px serif';
+  ctx.fillText(locked ? '🔒' : lv.emoji, bx, badgeY + 1);
+
+  // 星级
+  if (done) {
+    const got = state.stars[lv.id] || 0;
+    ctx.font = 'bold ' + (13 * s) + 'px ' + FONT_UI;
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < got ? '#ffd43b' : 'rgba(255,255,255,0.16)';
+      ctx.fillText('★', bx - 16 * s + i * 16 * s, by + 26 * s);
+    }
+  }
+
+  // 名称
+  if (cam.scale >= 0.52) {
+    ctx.font = (lv.boss ? 'bold ' : '') + (13 * s) + 'px ' + FONT_UI;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = locked ? 'rgba(170,180,190,.45)' : (done ? 'rgba(255,240,200,.95)' : 'rgba(220,255,225,.95)');
+    ctx.strokeStyle = 'rgba(0,0,0,.75)';
+    ctx.lineWidth = 3;
+    const nameY = by + (done ? 46 : 26) * s;
+    ctx.strokeText(lv.name, bx, nameY);
+    ctx.fillText(lv.name, bx, nameY);
+  }
+
+  // BOSS 标记
+  if (isBoss && !locked) {
+    const pulse = 0.6 + 0.4 * Math.sin(t * 3);
+    ctx.globalAlpha = alpha * pulse;
+    ctx.font = 'bold 11px ' + FONT_UI;
+    ctx.fillStyle = '#ff8a8a';
+    ctx.fillText('BOSS', bx, by + (done ? 62 : 42) * s);
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+// ---------- 迷雾 ----------
+function drawFog(t) {
+  setLayer(1);
+  for (const r of REGIONS) {
+    if (regionUnlocked(r)) continue;
+    const x0 = r.x0 - 280, x1 = r.x1;
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, 'rgba(4,8,12,0)');
+    g.addColorStop(0.12, 'rgba(4,8,12,0.34)');
+    g.addColorStop(0.90, 'rgba(4,8,12,0.34)');
+    g.addColorStop(1, 'rgba(4,8,12,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, -200, x1 - x0, WORLD.h + 400);
+
+    // 几团缓慢飘动的雾
+    for (let i = 0; i < 4; i++) {
+      const px = x0 + ((x0 * 0.3 + i * 260 + t * 8) % (x1 - x0));
+      const py = 640 + i * 130;
+      const rg = ctx.createRadialGradient(px, py, 10, px, py, 260);
+      rg.addColorStop(0, 'rgba(140,120,180,0.055)');
+      rg.addColorStop(1, 'rgba(140,120,180,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(px, py, 260, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // 全部通关后不再有雾
+  if (clearedCount() >= LEVELS.length) return;
+}
+
+// ---------- 屏幕层 ----------
+function drawVignette() {
+  setScreen();
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.78);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.65, 'rgba(0,0,0,0.10)');
+  g.addColorStop(1, 'rgba(0,0,0,0.46)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // 上下暗边
+  const gt = ctx.createLinearGradient(0, 0, 0, 120);
+  gt.addColorStop(0, 'rgba(0,0,0,0.42)');
+  gt.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gt;
+  ctx.fillRect(0, 0, W, 120);
+
+  const gb = ctx.createLinearGradient(0, H - 130, 0, H);
+  gb.addColorStop(0, 'rgba(0,0,0,0)');
+  gb.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctx.fillStyle = gb;
+  ctx.fillRect(0, H - 130, W, 130);
+}
+
+// ==================================================================
+//  主循环
+// ==================================================================
+let lastT = 0;
+
+function frame(ts) {
+  const t = ts / 1000;
+  const dt = Math.min(0.05, lastT ? t - lastT : 0.016);
+  lastT = t;
+
+  // 关卡开着的时候不画地图，省点性能
+  if (frameOpen) { requestAnimationFrame(frame); return; }
+
+  // 开场镜头
+  if (!intro.done && intro.from && intro.to) {
+    intro.t += dt / intro.dur;
+    if (intro.t >= 1) { intro.t = 1; intro.done = true; }
+    const e = easeOutCubic(intro.t);
+    cam.scale = lerp(intro.from.scale, intro.to.scale, e);
+    cam.x = lerp(intro.from.x, intro.to.x, e);
+    cam.y = lerp(intro.from.y, intro.to.y, e);
+  }
+
+  // 相机动画
+  if (camAnim) {
+    camAnim.t += dt * 1000 / camAnim.dur;
+    if (camAnim.t >= 1) {
+      camAnim.t = 1;
+      cam.x = camAnim.to.x; cam.y = camAnim.to.y; cam.scale = camAnim.to.scale;
+      camAnim = null;
+    } else {
+      const e = easeOutCubic(camAnim.t);
+      cam.x = lerp(camAnim.from.x, camAnim.to.x, e);
+      cam.y = lerp(camAnim.from.y, camAnim.to.y, e);
+      cam.scale = lerp(camAnim.from.scale, camAnim.to.scale, e);
+    }
+  }
+
+  setScreen();
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#05070d';
+  ctx.fillRect(0, 0, W, H);
+
+  drawSky(t);
+  drawFar(t);
+  drawGround(t);
+  drawDeco(t);
+  drawNightGrade();
+  drawSnowfall();
+  drawRegionLabels();
+  drawRoute(t);
+  drawFlags(t);
+  drawFog(t);
+  drawVignette();
+
+  requestAnimationFrame(frame);
+}
+
+// ==================================================================
+//  启动
+// ==================================================================
+loadSave();
+diffApplyUI();
+achDerive();
+detectLevelDir();
+const subEl = document.querySelector('#hud .subtitle');
+if (subEl) subEl.textContent = '第 2 部 · 起 源 · 十 二 关 · ' + MAP_VER;
+resize();
+updateHud();
+
+// 新版本首次进入：自动展示更新日志
+// 第2部：暂不弹第1部的更新日志
+
+// 从关卡返回时不要重放开场镜头
+if (location.search.indexOf('back=1') >= 0) {
+  intro.done = true;
+  const f = fitCam();
+  cam.scale = f.scale;
+  cam.x = f.x;
+  cam.y = f.y;
+  clampCam();
+}
+
+requestAnimationFrame(frame);
+
+// 🧪 调试钩子
+window.__map = { LEVELS, REGIONS, openCard, enterLevel, levelState, state, updateHud, regionUnlocked, refreshFromSave, writeSave, achDerive, achRender, achOpen, achClose, focusOnLevel, pickFlag, worldToScreen, clearedCount, levelById, progressLevel, cxOpen, cxClose, cxRender, get ACH(){return ACH;}, get ACH_KEYS(){return ACH_KEYS;}, get cxTab(){return cxTab;}, set cxTab(v){cxTab=v;}, get CODEX(){return CODEX;}, get cam(){return cam;}, get camAnim(){return camAnim;}, get LEVEL_DIR(){return LEVEL_DIR;}, get dirOK(){return LEVEL_DIR_OK;} };
+
+})();
+</script>
+
+
+</body>
+</html>

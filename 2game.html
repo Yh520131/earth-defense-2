@@ -1,0 +1,3527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>地球保卫战·第2部 起源 - 第2关：菌丝低语</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a1210; overflow: hidden; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; touch-action: none; user-select: none; width: 100vw; height: 100vh; }
+  #game-viewport { position: relative; width: 100vw; height: 100vh; overflow: hidden; cursor: grab; }
+  #game-viewport.grabbing { cursor: grabbing; }
+  canvas { display: block; }
+
+  .top-bar { position: fixed; top: 12px; left: 12px; z-index: 100; background: rgba(8,22,16,0.92); padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(110,230,160,0.18); backdrop-filter: blur(6px); font-size: 14px; color: #b8e0c8; display: flex; gap: 20px; align-items: center; }
+  .top-bar b { color: #8ce99a; }
+  .hint-bar { position: fixed; top: 12px; right: 24px; z-index: 100; background: rgba(10,22,18,0.85); padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(140,233,154,0.15); font-size: 12px; color: #7ab89a; max-width: 34vw; }
+  .zoom-controls { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 100; }
+  .zbtn { width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(140,233,154,0.3); background: rgba(10,26,18,0.9); color: #8ce99a; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); transition: all 0.15s; box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+  .zbtn:hover { background: rgba(20,46,30,0.95); transform: scale(1.1); }
+  .zbtn:active { transform: scale(0.92); }
+
+  .story-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 500; background: linear-gradient(160deg, #07120d 0%, #0a1a12 50%, #07100c 100%); display: flex; flex-direction: row; overflow: hidden; }
+  .story-left { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px; position: relative; overflow: hidden; }
+  .story-map-preview { width: 100%; max-width: 520px; aspect-ratio: 1/1; background: #08120d; border: 2px solid rgba(140,233,154,0.3); border-radius: 12px; position: relative; overflow: hidden; }
+  .story-map-preview canvas { width: 100%; height: 100%; display: block; }
+  .story-map-title { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); color: #8ce99a; font-size: 16px; font-weight: bold; text-shadow: 0 2px 8px rgba(0,0,0,0.8); background: rgba(8,20,14,0.9); padding: 4px 14px; border-radius: 8px; border: 1px solid rgba(140,233,154,0.2); }
+  .story-right { flex: 1; display: flex; flex-direction: column; justify-content: safe center; padding: 40px 50px; gap: 20px; max-width: 620px; overflow-y: auto; min-height: 0; }
+  .story-chapter { color: #a9e8b8; font-size: 13px; font-weight: bold; letter-spacing: 2px; }
+  .story-title { color: #eafaf0; font-size: 28px; font-weight: bold; line-height: 1.3; }
+  .story-divider { width: 60px; height: 3px; background: linear-gradient(90deg, #8ce99a, transparent); border-radius: 2px; }
+  .story-text { color: #a8cdb8; font-size: 15px; line-height: 1.8; text-align: justify; max-height: 50vh; overflow-y: auto; padding-right: 8px; }
+  .story-text::-webkit-scrollbar { width: 4px; }
+  .story-text::-webkit-scrollbar-thumb { background: rgba(140,233,154,0.3); border-radius: 2px; }
+  .story-start-btn { align-self: flex-end; margin-top: 24px; flex-shrink: 0; padding: 14px 48px; background: linear-gradient(135deg, #2a6a4a, #1a4a32); border: 2px solid rgba(140,233,154,0.35); border-radius: 10px; color: #fff; font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 20px rgba(80,230,140,0.25); letter-spacing: 2px; }
+  .story-start-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(110,240,160,0.4); border-color: rgba(160,255,190,0.6); }
+  .story-start-btn:active { transform: translateY(0) scale(0.98); }
+  @media (max-width: 900px) {
+    .story-screen { flex-direction: column; }
+    .story-left { padding: 20px; flex: none; height: 34vh; }
+    .story-right { padding: 20px 30px; max-width: none; justify-content: flex-start; }
+    .story-map-preview { max-width: min(480px, 86vw); }
+    .story-text { max-height: 32vh; }
+    .hint-bar { display: none; }
+  }
+
+  .stat-item { display: flex; align-items: center; gap: 6px; font-weight: bold; font-size: 15px; }
+  .stat-item .icon { font-size: 18px; }
+  .stat-item.life { color: #ff6b6b; }
+  .stat-item.money { color: #ffd43b; }
+  .stat-item.wave { color: #8ce99a; }
+  .stat-item.hero { color: #74c0fc; }
+
+  .reinforce-btn { position: fixed; bottom: 20px; left: 16px; z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 56px; height: 64px; background: rgba(10,24,16,0.92); border: 2px solid rgba(255,200,100,0.3); border-radius: 12px; cursor: pointer; backdrop-filter: blur(6px); padding: 6px; transition: all 0.15s; }
+  .reinforce-btn:hover { border-color: rgba(255,200,100,0.6); transform: scale(1.05); }
+  .reinforce-btn .rf-icon { font-size: 22px; }
+  .reinforce-btn .rf-text { color: #b8d8c0; font-size: 10px; }
+  .reinforce-btn .rf-cd { color: #9fe8b0; font-size: 10px; font-weight: bold; }
+  .reinforce-btn.cooling { border-color: rgba(255,255,255,0.15); opacity: 0.6; cursor: not-allowed; }
+
+  .hero-skill-btn { position: fixed; bottom: 20px; left: 78px; z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 56px; height: 64px; background: rgba(10,24,16,0.92); border: 2px solid rgba(150,180,255,0.45); border-radius: 12px; cursor: pointer; backdrop-filter: blur(6px); padding: 6px; transition: all 0.15s; }
+  .hero-skill-btn:hover { border-color: rgba(170,200,255,0.75); transform: scale(1.05); }
+  .hero-skill-btn .hs-icon { font-size: 22px; }
+  .hero-skill-btn .hs-text { color: #b8d8c0; font-size: 10px; }
+  .hero-skill-btn .hs-cd { color: #9fe8b0; font-size: 10px; font-weight: bold; }
+  .hero-skill-btn.cooling { border-color: rgba(255,255,255,0.15); opacity: 0.6; cursor: not-allowed; }
+
+  .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 300; background: rgba(10,24,16,0.95); border: 1px solid rgba(140,233,154,0.25); border-radius: 10px; padding: 12px 24px; color: #eafaf0; font-size: 14px; display: none; pointer-events: none; }
+  .wave-info { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 150; background: rgba(10,24,16,0.95); border: 1px solid rgba(140,233,154,0.25); border-radius: 8px; padding: 8px 16px; color: #eafaf0; font-size: 13px; display: none; }
+
+  .tower-float-panel { position: fixed; z-index: 200; background: rgba(10,24,16,0.96); border: 1px solid rgba(140,233,154,0.25); border-radius: 12px; padding: 10px; display: none; flex-direction: column; gap: 6px; min-width: 350px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); }
+  .tower-float-panel .float-title { color: #a9e8b8; font-size: 13px; font-weight: bold; text-align: center; margin-bottom: 2px; }
+  .tower-float-panel .float-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tower-float-panel .float-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.1); border-radius: 8px; cursor: pointer; transition: all 0.15s; color: #eafaf0; font-size: 10px; }
+  .tower-float-panel .float-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(140,233,154,0.4); transform: translateY(-2px); }
+  .tower-float-panel .float-btn .emoji { font-size: 20px; }
+  .tower-float-panel .float-btn .cost { color: #ffd43b; font-weight: bold; font-size: 10px; }
+  .tower-float-panel .float-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+  .tower-float-panel .float-cancel { text-align: center; padding: 5px; color: #ff8787; font-size: 11px; cursor: pointer; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 3px; }
+
+  .tower-panel { position: fixed; z-index: 200; background: rgba(10,24,16,0.96); border: 1px solid rgba(140,233,154,0.25); border-radius: 10px; padding: 12px; display: none; flex-direction: column; gap: 8px; min-width: 160px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  .tower-panel .panel-title { color: #a9e8b8; font-size: 14px; font-weight: bold; text-align: center; margin-bottom: 4px; }
+  .panel-btn { padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: #eafaf0; font-size: 12px; cursor: pointer; text-align: center; transition: all 0.15s; }
+  .panel-btn:hover { background: rgba(255,255,255,0.12); }
+  .panel-btn.upgrade { border-color: #69db7c; color: #69db7c; }
+  .panel-btn.sell { border-color: #ff8787; color: #ff8787; }
+  .panel-btn.skill { border-color: #74c0fc; color: #74c0fc; }
+  .panel-btn.deploy { border-color: #ffa94d; color: #ffa94d; }
+  .panel-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+  .tower-stats { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  .tower-stats .ts-row { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #a8cdb8; }
+  .tower-stats .ts-row .ts-icon { font-size: 13px; }
+  .tower-stats .ts-row .ts-val { color: #ffd43b; font-weight: bold; }
+
+  .bestiary-btn { position: fixed; bottom: 20px; left: 140px; z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 56px; height: 64px; background: rgba(10,24,16,0.92); border: 2px solid rgba(140,233,154,0.35); border-radius: 12px; cursor: pointer; transition: all 0.15s; backdrop-filter: blur(6px); padding: 6px; }
+  .bestiary-btn:hover { border-color: rgba(160,255,190,0.7); transform: scale(1.05); }
+  .bestiary-btn .bs-icon { font-size: 22px; }
+  .bestiary-btn .bs-text { color: #b8d8c0; font-size: 10px; }
+  .bestiary-btn .bs-badge { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; background: #ff6b6b; border-radius: 50%; color: #fff; font-size: 13px; font-weight: bold; display: none; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(255,80,80,0.5); animation: bsPulse 1.2s ease-in-out infinite; }
+  .bestiary-btn .bs-badge.show { display: flex; }
+  @keyframes bsPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+  .bestiary-panel { position: fixed; bottom: 100px; left: 20px; z-index: 250; background: rgba(10,24,16,0.97); border: 2px solid rgba(140,233,154,0.3); border-radius: 14px; padding: 16px; display: none; flex-direction: column; gap: 12px; min-width: 340px; max-width: 440px; max-height: 60vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.7); backdrop-filter: blur(10px); }
+  .bestiary-panel .bs-panel-title { color: #a9e8b8; font-size: 16px; font-weight: bold; text-align: center; padding-bottom: 8px; border-bottom: 1px solid rgba(140,233,154,0.2); }
+  .bestiary-panel .bs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bestiary-panel .bs-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: all 0.2s; }
+  .bestiary-panel .bs-card:hover { background: rgba(255,255,255,0.1); border-color: rgba(140,233,154,0.4); }
+  .bestiary-panel .bs-card .bs-emoji { font-size: 32px; line-height: 1; }
+  .bestiary-panel .bs-card .bs-name { color: #eafaf0; font-size: 13px; font-weight: bold; }
+  .bestiary-panel .bs-card .bs-tag { font-size: 10px; padding: 2px 8px; border-radius: 8px; font-weight: bold; }
+  .bestiary-panel .bs-card .bs-tag.normal { background: rgba(100,200,100,0.15); color: #69db7c; border: 1px solid rgba(100,200,100,0.25); }
+  .bestiary-panel .bs-card .bs-tag.special { background: rgba(80,150,255,0.15); color: #74c0fc; border: 1px solid rgba(80,150,255,0.3); }
+  .bestiary-panel .bs-card .bs-tag.elite { background: rgba(190,110,255,0.18); color: #e599f7; border: 1px solid rgba(190,110,255,0.35); }
+  .bestiary-panel .bs-card .bs-tag.big { background: rgba(255,150,60,0.18); color: #ffa94d; border: 1px solid rgba(255,150,60,0.35); }
+  .bestiary-panel .bs-card .bs-tag.miniboss { background: rgba(255,80,80,0.2); color: #ff6b6b; border: 1px solid rgba(255,80,80,0.4); }
+  .bestiary-panel .bs-card .bs-stats { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin-top: 4px; }
+  .bestiary-panel .bs-card .bs-desc { width: 100%; font-size: 10px; color: #ffd43b; line-height: 1.5; text-align: left; background: rgba(255,200,50,0.07); border: 1px solid rgba(255,200,50,0.15); border-radius: 6px; padding: 4px 6px; margin-top: 2px; }
+  .bestiary-panel .bs-card .bs-stat { font-size: 10px; color: #a8cdb8; text-align: center; }
+  .bestiary-panel .bs-card .bs-stat span { color: #ffd43b; font-weight: bold; }
+  .bestiary-panel .bs-empty { color: #888; font-size: 13px; text-align: center; padding: 20px; grid-column: 1/-1; }
+  .bestiary-panel .bs-close { text-align: center; padding: 8px; color: #ff8787; font-size: 12px; cursor: pointer; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 4px; }
+  .bestiary-panel .bs-close:hover { color: #ffa8a8; }
+
+  .gameover-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 400; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 20px; }
+  .gameover-box { background: rgba(10,22,14,0.95); border-radius: 16px; padding: 40px 60px; text-align: center; border: 2px solid rgba(255,80,80,0.5); box-shadow: 0 0 50px rgba(255,50,50,0.3); }
+  .gameover-title { color: #ff6b6b; font-size: 36px; font-weight: bold; margin-bottom: 10px; }
+  .gameover-sub { color: #a8cdb8; font-size: 16px; margin-bottom: 20px; }
+  .gameover-btn { padding: 12px 40px; border-radius: 10px; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.2s; border: 2px solid transparent; background: linear-gradient(135deg, #6a3a5a, #4a2d3a); }
+  .gameover-btn:hover { transform: translateY(-2px); }
+  .victory-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 400; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 20px; }
+  .victory-box { background: rgba(10,22,14,0.95); border-radius: 16px; padding: 40px 60px; text-align: center; border: 2px solid rgba(100,255,140,0.5); box-shadow: 0 0 50px rgba(50,255,100,0.3); }
+  .victory-title { color: #69db7c; font-size: 36px; font-weight: bold; margin-bottom: 10px; }
+  .victory-sub { color: #a8cdb8; font-size: 16px; margin-bottom: 20px; line-height: 1.8; }
+  .victory-stars { font-size: 40px; font-weight: bold; color: #ffd43b; letter-spacing: 6px; text-shadow: 0 0 18px rgba(255,212,59,0.6); min-height: 48px; }
+  .victory-star-desc { color: #ffd43b; font-size: 15px; margin-bottom: 6px; }
+  .victory-btn { padding: 12px 40px; border-radius: 10px; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.2s; border: 2px solid transparent; background: linear-gradient(135deg, #3a7a4a, #2d5a35); }
+  .victory-btn:hover { transform: translateY(-2px); }
+
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<div class="story-screen" id="storyScreen">
+  <div class="story-left">
+    <div class="story-map-preview">
+      <div class="story-map-title">🏞️ 翡翠溪谷 · 菌丝水域</div>
+      <canvas id="storyCanvas"></canvas>
+    </div>
+  </div>
+  <div class="story-right">
+    <div class="story-chapter">【第2部 · 起源】【第1章：月辉翡翠谷】</div>
+    <div class="story-title">第2关：菌丝低语</div>
+    <div class="story-divider"></div>
+<div class="story-text">击退上一场战争的怪物后，族长为你送上一件祝福神器，你拿神器继续向感染的源头前进。<br><br>残骸方圆三里，绿意在几天内烂成了紫色。树木的伤口上垂落发光的菌丝，像谁给森林缝了一层恶毒的纱。被孢子寄生的野兽成群离开栖息地，只朝一个方向走——月泉，大地之心在地表的泉眼。<br><br>茉恩贤者从菌丝里捻出一点光，脸色比菌丝还白："这不是毒。毒会杀死宿主——这是种子。它们在借我们的森林，种一支军队。"<br><br>月泉绝不能失守。你下令：青藤部族，全员披甲，准备迎战。<br><br>战术提示：<b>🏹月弓塔/💫秘法塔可主动对空</b>，🪨投石仅溅射波及，🛡️兵营近战与🗡️月刃完全无法应对<b>🦇孢子蝠</b>；新塔<b>⚜️月桂圣坛</b>（130💰）以光环提升范围内所有防御塔攻速（多座取最高值），满级解锁【荆棘领域】减速与【战旗激励】增伤。<b>🐗菌化野猪</b>每损失10%血量移速+10%（最多+60%）；<b>🪾腐化树人</b>物甲50%——💫秘法塔才是电锯；<b>🌼腐化花苞</b>2.5格群体回血+死亡爆2只孢子兽，必须优先集火；<b>🐛孢囊蠕虫</b>死亡自爆50真伤+3秒黏液减速，别用兵营贴脸堵路。<b>🧝‍♂️艾利丹</b>4格弓箭可对空，1格双刃不可拦截飞行单位。</div>
+    <button class="story-start-btn" id="storyStartBtn" onclick="startGameFromStory()">进入地图</button>
+  </div>
+</div>
+
+<div class="top-bar">
+  <div class="stat-item life"><span class="icon">❤️</span><span id="lifeVal">20</span></div>
+  <div class="stat-item money"><span class="icon">💰</span><span id="moneyVal">900</span></div>
+  <div class="stat-item wave"><span class="icon">☠️</span><span id="waveVal">0波/1波</span></div>
+  <div class="stat-item hero"><span class="icon">🧝‍♂️</span><span id="heroVal">Lv.1</span></div>
+</div>
+<div class="hint-bar">🌀出怪口×3·右上/左中/左下三路围攻（单击看波次·长按1秒提前召唤）&nbsp; 💧水域无法通行·英雄/援兵/精灵自动绕开&nbsp; ⚜️月桂圣坛光环可覆盖多座塔（攻速多座取最高）&nbsp; 🧝‍♂️艾利丹：4格弓箭可对空·1格双刃不可拦飞行&nbsp; 🌙月光之怒：点击按钮后选择落点</div>
+
+<div class="reinforce-btn" id="reinforceBtn" onclick="spawnReinforce()">
+  <span class="rf-icon">⚔️</span>
+  <span class="rf-text">援军</span>
+  <span class="rf-cd" id="rfCd">就绪</span>
+</div>
+
+<div class="hero-skill-btn" id="heroSkillBtn" onclick="castHeroSkill()">
+  <span class="hs-icon">🌙</span>
+  <span class="hs-text">月光</span>
+  <span class="hs-cd" id="heroSkillCd">就绪</span>
+</div>
+
+<div class="bestiary-btn" id="bestiaryBtn" onclick="toggleBestiary()">
+  <span class="bs-icon">📕</span>
+  <span class="bs-text">图鉴</span>
+  <span class="bs-badge" id="bestiaryBadge">!</span>
+</div>
+
+<div class="bestiary-panel" id="bestiaryPanel">
+  <div class="bs-panel-title">📕 怪物图鉴</div>
+  <div class="bs-grid" id="bestiaryGrid"></div>
+  <div class="bs-close" onclick="toggleBestiary()">关闭</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="wave-info" id="waveInfo"></div>
+
+<script>
+// 游戏内软重置（沙盒iframe可能拦截location.reload）
+function restartGame() {
+  document.getElementById('victoryOverlay').style.display = 'none';
+  document.getElementById('gameoverOverlay').style.display = 'none';
+  document.getElementById('towerFloatPanel').style.display = 'none';
+  document.getElementById('towerPanel').style.display = 'none';
+  document.getElementById('bestiaryPanel').style.display = 'none';
+  camera.reset();
+  game = new Game();
+  game.showPreviewButton();
+}
+</script>
+
+<div class="victory-overlay" id="victoryOverlay">
+  <div class="victory-box">
+    <div class="victory-title">🎉 菌丝低语，终被斩断！</div>
+<div class="victory-sub">溪水重新清澈，菌丝退回了母舰残骸的阴影里。<br>但溪谷的腐化只是开始——菌丝网络的尽头，有什么东西正在地底呼吸。<br><b>下一关：第3关《哨站挽歌》</b></div>
+    <div class="victory-stars" id="victoryStars"></div>
+    <div class="victory-star-desc" id="victoryStarDesc"></div>
+    <button class="victory-btn" onclick="restartGame()">🔄 重新游戏</button>
+  </div>
+</div>
+
+<div class="gameover-overlay" id="gameoverOverlay">
+  <div class="gameover-box">
+    <div class="gameover-title">💀 月泉防线崩溃了</div>
+    <div class="gameover-sub">大地之心的泉眼，被第一株菌丝触碰了……</div>
+    <button class="gameover-btn" onclick="restartGame()">🔄 重新部署</button>
+  </div>
+</div>
+
+<div class="tower-float-panel" id="towerFloatPanel">
+  <div class="float-title">选择防御塔</div>
+  <div class="float-btns">
+    <div class="float-btn" data-type="moonbow" onclick="buildFromFloat('moonbow', event)"><span class="emoji">🏹</span><span>月弓塔</span><span class="cost">90💰</span></div>
+    <div class="float-btn" data-type="barracks" onclick="buildFromFloat('barracks', event)"><span class="emoji">🛡️</span><span>精灵兵营</span><span class="cost">110💰</span></div>
+    <div class="float-btn" data-type="arcane" onclick="buildFromFloat('arcane', event)"><span class="emoji">💫</span><span>秘法塔</span><span class="cost">120💰</span></div>
+    <div class="float-btn" data-type="boulder" onclick="buildFromFloat('boulder', event)"><span class="emoji">🪨</span><span>投石塔</span><span class="cost">110💰</span></div>
+    <div class="float-btn" data-type="laurel" onclick="buildFromFloat('laurel', event)"><span class="emoji">⚜️</span><span>月桂圣坛</span><span class="cost">130💰</span></div>
+  </div>
+  <div class="float-cancel" onclick="closeFloatPanel()">取消</div>
+</div>
+
+<div class="tower-panel" id="towerPanel">
+  <div class="panel-title" id="panelTitle">月弓塔 Lv.1</div>
+  <div class="tower-stats" id="towerStats"></div>
+  <div class="panel-btn upgrade" id="btnUpgrade" onclick="upgradeTower()">升级</div>
+  <div class="panel-btn deploy" id="btnDeploy" onclick="startDeploy()" style="display:none;border-color:#ffa94d;color:#ffa94d;">⛳ 部署精灵</div>
+  <div class="panel-btn skill" id="btnSkill1" onclick="buySkill(0)">技能1</div>
+  <div class="panel-btn skill" id="btnSkill2" onclick="buySkill(1)">技能2</div>
+  <div class="panel-btn sell" id="btnSell" onclick="sellTower()">出售 (返还50%)</div>
+  <div class="panel-btn close" onclick="closePanel()">关闭</div>
+</div>
+
+<div class="zoom-controls">
+  <button class="zbtn" onclick="zoomIn()" title="放大">+</button>
+  <button class="zbtn" onclick="zoomOut()" title="缩小">−</button>
+  <button class="zbtn" onclick="resetCamera()" title="重置视角">⌖</button>
+</div>
+
+<div id="game-viewport">
+  <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+// ==================== 地球保卫战 第2部 · 起源 第1关《坠星之夜》 ====================
+// 字符含义：'0'可建塔 '1'路径 '2'出怪口 '3'基地 '4'障碍
+const MAP_W = 18, MAP_H = 7;
+const CELL = 64;
+const MAP_PIXEL_W = MAP_W * CELL;
+const MAP_PIXEL_H = MAP_H * CELL;
+const OFFSET_X = 80, OFFSET_Y = 60;
+
+const MAP_DATA = [
+  "444444111111111112",
+  "211104104555554444",
+  "444141114555554400",
+  "440101010555550111",
+  "444111011111111101",
+  "440404440104040041",
+  "211111111104444443",
+];
+
+// ---- 路线（BFS已验证：1号口A=31格贴顶边自右向左→中路南下；2号口B=29格左中蛇行，于(2,7)并入A线；3号口C=24格底边自左向右→(5,9)北上，于(4,9)并入共用尾巴经(4,15)→(3,17)→(6,17)进基地）----
+const PATH_GRID_A = [[0,17],[0,16],[0,15],[0,14],[0,13],[0,12],[0,11],[0,10],[0,9],[0,8],[0,7],[0,6],[1,6],[2,6],[2,7],[3,7],[4,7],[4,8],[4,9],[4,10],[4,11],[4,12],[4,13],[4,14],[4,15],[3,15],[3,16],[3,17],[4,17],[5,17],[6,17]];
+const PATH_GRID_B = [[1,0],[1,1],[1,2],[1,3],[2,3],[3,3],[4,3],[4,4],[4,5],[3,5],[2,5],[2,6],[2,7],[3,7],[4,7],[4,8],[4,9],[4,10],[4,11],[4,12],[4,13],[4,14],[4,15],[3,15],[3,16],[3,17],[4,17],[5,17],[6,17]];
+const PATH_GRID_C = [[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6],[6,7],[6,8],[6,9],[5,9],[4,9],[4,10],[4,11],[4,12],[4,13],[4,14],[4,15],[3,15],[3,16],[3,17],[4,17],[5,17],[6,17]];
+
+const OBSTACLES = ['🌲','🌳','🪨','🍂','🌿','🪵','🍄'];   // 翡翠溪谷：古树/岩石/落叶/蕨丛/倒木/腐菌
+
+function randRange(a,b){ return a + Math.random()*(b-a); }
+function distXY(x1,y1,x2,y2){ return Math.sqrt((x1-x2)**2+(y1-y2)**2); }
+function gridToPixel(r,c){ return { x: OFFSET_X + c*CELL + CELL/2, y: OFFSET_Y + r*CELL + CELL/2 }; }
+function pixelToGrid(x,y){ return { r: Math.floor((y-OFFSET_Y)/CELL), c: Math.floor((x-OFFSET_X)/CELL) }; }
+function inGrid(r,c){ return r>=0 && r<MAP_H && c>=0 && c<MAP_W; }
+function getCellType(r,c){ return inGrid(r,c) ? MAP_DATA[r][c] : '4'; }
+function isBuildable(r,c){ return getCellType(r,c) === '0'; }
+function isPathCell(r,c){ const t=getCellType(r,c); return t==='1'||t==='2'||t==='3'; }
+// ---- 我方单位寻路：仅水域'5'不可通行（障碍/塔位均可穿过）----
+function isUnitWalkable(r, c) {
+  return getCellType(r, c) !== '5';
+}
+function findUnitPath(x0, y0, x1, y1) {
+  const a = pixelToGrid(x0, y0), b = pixelToGrid(x1, y1);
+  if (!inGrid(b.r, b.c) || !isUnitWalkable(b.r, b.c)) return null;
+  if (a.r === b.r && a.c === b.c) return [{ x: x1, y: y1 }];
+  const key = (r, c) => r * MAP_W + c;
+  const prev = new Map();
+  const q = [[a.r, a.c]];
+  prev.set(key(a.r, a.c), null);
+  let found = false;
+  while (q.length) {
+    const cur = q.shift();
+    const r = cur[0], c = cur[1];
+    if (r === b.r && c === b.c) { found = true; break; }
+    const nbrs = [[r+1,c],[r-1,c],[r,c+1],[r,c-1]];
+    for (const nb of nbrs) {
+      const nr = nb[0], nc = nb[1];
+      if (!inGrid(nr, nc) || !isUnitWalkable(nr, nc)) continue;
+      const k = key(nr, nc);
+      if (prev.has(k)) continue;
+      prev.set(k, [r, c]);
+      q.push([nr, nc]);
+    }
+  }
+  if (!found) return null;
+  const cells = [];
+  let cur2 = [b.r, b.c];
+  while (cur2) { cells.push(cur2); cur2 = prev.get(key(cur2[0], cur2[1])); }
+  cells.reverse();
+  const pts = cells.slice(1).map(cc => gridToPixel(cc[0], cc[1]));
+  if (pts.length) pts[pts.length - 1] = { x: x1, y: y1 };
+  return smoothUnitPath(pts, x0, y0);
+}
+// 视线检查：两点连线是否全程不涉水
+function losClear(x0, y0, x1, y1) {
+  const d = distXY(x0, y0, x1, y1);
+  const steps = Math.max(1, Math.ceil(d / 10));
+  for (let k = 1; k <= steps; k++) {
+    const x = x0 + (x1 - x0) * k / steps;
+    const y = y0 + (y1 - y0) * k / steps;
+    const g = pixelToGrid(x, y);
+    if (inGrid(g.r, g.c) && getCellType(g.r, g.c) === '5') return false;
+  }
+  return true;
+}
+// 路径拉直：能直走就直走（第1关手感），只有涉水处才绕行
+function smoothUnitPath(pts, x0, y0) {
+  if (!pts || pts.length < 2) return pts;
+  const all = [{ x: x0, y: y0 }].concat(pts);
+  const out = [];
+  let i = 0;
+  while (i < all.length - 1) {
+    let j = all.length - 1;
+    while (j > i + 1 && !losClear(all[i].x, all[i].y, all[j].x, all[j].y)) j--;
+    out.push(all[j]);
+    i = j;
+  }
+  return out;
+}
+// 点击点落在水域/障碍时吸附到最近可行走格（找不到返回null）
+function snapToWalkable(x, y) {
+  const g = pixelToGrid(x, y);
+  if (isUnitWalkable(g.r, g.c)) return { x, y };
+  for (let rad = 1; rad <= 2; rad++) {
+    for (let dr = -rad; dr <= rad; dr++) {
+      for (let dc = -rad; dc <= rad; dc++) {
+        if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
+        const r = g.r + dr, c = g.c + dc;
+        if (inGrid(r, c) && isUnitWalkable(r, c)) return gridToPixel(r, c);
+      }
+    }
+  }
+  return null;
+}
+function obstacleRand(r, c) { const x = Math.sin(r * 127.1 + c * 311.7) * 43758.5453; return x - Math.floor(x); }
+function gridPathToPoints(gridArr) { return gridArr.map(([r,c]) => gridToPixel(r,c)); }
+
+const PATH_POINTS_A = gridPathToPoints(PATH_GRID_A);
+const PATH_POINTS_B = gridPathToPoints(PATH_GRID_B);
+const PATH_POINTS_C = gridPathToPoints(PATH_GRID_C);
+const PATHS_BY_SPAWN = { A: PATH_POINTS_A, B: PATH_POINTS_B, C: PATH_POINTS_C };
+const ALL_PATH_LISTS = [PATH_POINTS_A, PATH_POINTS_B, PATH_POINTS_C];
+const SPAWNS = [
+  { id:'A', label:'1', pos: gridToPixel(0,17), color:'#74c0fc' },
+  { id:'B', label:'2', pos: gridToPixel(1,0), color:'#ffa94d' },
+  { id:'C', label:'3', pos: gridToPixel(6,0), color:'#e599f7' },
+];
+const BASES = [ { pos: gridToPixel(6,17), label:'月泉基地' } ];
+const ALL_PATH_POINTS = PATH_POINTS_A.concat(PATH_POINTS_B, PATH_POINTS_C);
+const PATH_POINT_SET = new Set(ALL_PATH_POINTS.map(p => Math.round(p.x)+','+Math.round(p.y)));
+
+// ==================== 怪物配置（第2关：旧4+新5=9种 v1） ====================
+const ENEMY_CFG = {
+  spore: { name:'孢子兽', emoji:'🍄', maxHp:160, speed:1.2*CELL, damage:[10,16], bounty:13, lifeCost:1, physDef:0, magDef:0, expReward:15, isFlying:false, isBoss:false, desc:'被歪星孢子寄生的森林野兽，成群结队，靠数量取胜。' },
+  scorp: { name:'歪星侦察蝎', emoji:'🦂', maxHp:210, speed:1.6*CELL, damage:[12,20], bounty:18, lifeCost:1, physDef:0.25, magDef:0, expReward:20, isFlying:false, isBoss:false, desc:'母舰残骸放出的机械侦察单位，装甲外壳物理减伤25%——月弓塔打得动，纯物理阵容会有点硌牙（暗示补秘法塔）。' },
+  beetle: { name:'菌壳甲虫', emoji:'🪲', maxHp:270, speed:0.8*CELL, damage:[14,22], bounty:23, lifeCost:1, physDef:0, magDef:0.30, expReward:25, isFlying:false, isBoss:false, desc:'甲虫外壳被菌丝包裹硬化成"菌甲"，能吸收魔力（魔甲30%）——秘法塔打它如隔靴搔痒，月弓塔/投石塔是它的天敌。' },
+  lizard: { name:'孢子蜥蜴', emoji:'🦎', maxHp:140, speed:1.0*CELL, damage:[6,10], rangedDamage:[8,12], rangedRange:2.5, rangedInterval:1.2, bounty:20, lifeCost:1, physDef:0, magDef:0, expReward:22, isFlying:false, isBoss:false, desc:'菌丝感染加深后的变异爬行动物。2.5格内站定喷吐孢子（6~10伤害），被近身拦截时改用尾击（5~8伤害）。' },
+  bat: { name:'孢子蝠', emoji:'🦇', maxHp:150, speed:1.8*CELL, damage:[0,0], bounty:18, lifeCost:1, physDef:0, magDef:0, expReward:24, isFlying:true, isBoss:false, desc:'初代变异蝙蝠——100年后《孢子迷雾》里那群畜生的祖先。全场最快（1.8格/秒），飞行单位不可被拦截：只有🏹月弓塔/💫秘法塔主动对空（2级兵营弓箭、艾利丹的弓可射，🪨投石溅射可波及，🗡️月刃完全无效）。' },
+  boar: { name:'菌化野猪', emoji:'🐗', maxHp:300, speed:1.4*CELL, damage:[14,22], bounty:22, lifeCost:1, physDef:0.25, magDef:0, expReward:30, isFlying:false, isBoss:false, desc:'【激怒】每损失10%最大血量移速+10%（最多叠6层+60%）——火力不足时越打越疯、拦都拦不住，专治"刮痧式布防"。物甲25%。' },
+  treant: { name:'腐化树人', emoji:'🪾', maxHp:540, speed:0.6*CELL, damage:[22,32], bounty:34, lifeCost:1, physDef:0.50, magDef:0, expReward:48, isFlying:false, isBoss:false, desc:'物理重甲慢坦（物甲50%）。物理阵容砍它如砍树，💫秘法塔才是电锯。与🪲菌壳甲虫同期登场，逼你双系混编。' },
+  bloom: { name:'腐化花苞', emoji:'🌼', maxHp:320, speed:0.9*CELL, damage:[6,10], bounty:26, lifeCost:1, physDef:0, magDef:0.60, expReward:36, isFlying:false, isBoss:false, desc:'【孢子光环】周围2.5格内所有友军（含自己）每秒回复18点生命；【爆孢】死亡时原地爆出2只🍄孢子兽（继承路径进度）。法甲60%——放任它等于给全场怪物配了移动血泉，必须优先集火！' },
+  worm: { name:'孢囊蠕虫', emoji:'🐛', maxHp:296, speed:1.1*CELL, damage:[12,18], bounty:24, lifeCost:1, physDef:0.10, magDef:0, expReward:32, isFlying:false, isBoss:false, desc:'【爆孢】死亡瞬间对周围1格内士兵/艾利丹/月刃造成50点真实伤害，并留下菌丝黏液3秒（踏入的我方单位移速-30%）——惩罚"兵营贴脸堵路"，记得留缓冲距离！' },
+};
+const ENEMY_TIER = { spore:'normal', scorp:'normal', beetle:'normal', lizard:'special', bat:'normal', boar:'normal', treant:'special', bloom:'special', worm:'normal' };
+const TIER_LABEL = { normal:'普通', special:'特殊', elite:'精英', big:'大怪', miniboss:'小BOSS' };
+
+// ==================== 星级评价 ====================
+function calculateStars(lives) { if (lives >= 18) return 3; if (lives >= 15) return 2; if (lives > 0) return 1; return 0; }
+function getStarText(stars) { return ['💀', '⭐', '⭐⭐', '⭐⭐⭐'][stars]; }
+function getStarDesc(stars, lives) {
+  if (stars === 3) return `完美！剩余 ${lives} 滴血，获得三星评价！`;
+  if (stars === 2) return `优秀！剩余 ${lives} 滴血，获得两星评价！`;
+  if (stars === 1) return `险胜！剩余 ${lives} 滴血，获得一星评价。`;
+  return '基地沦陷，未能获得星级评价。';
+}
+
+// ==================== 波次配置（第2关 16波 · 新波次版：前5波仅旧4怪，6~10波新怪逐个登场，11~16波全怪混编） ====================
+// 节奏标尺：集中=0.5~0.9秒/只 中速=1.2~1.8秒/只 分散=2.4~3.2秒/只
+// 同批=同一阶段多组同时开闸（各组独立计时），批间pauseAfter秒，startDelay=同批内错峰秒数
+// 登场顺序：🦇第6波 → 🐗第7波 → 🪾第8波 → 🌼第9波 → 🐛第10波
+// 用线策略：1号口(31格顶边长路)主出空军/蠕虫(快而脆/阴) 2号口(29格蛇行)主出重甲/地面推进 3号口(24格)灵活补位
+// 节奏模式速查：W1纯分散→W2分散→集中→W3同批快慢混合→W4逐批加码→W5分散→集中→中后分散→W6~W10登场波→W11分散→集中→分散→W12先集中后分散→W13快慢双段→W14分散→集中→残兵→W15四阶段→W16四幕压轴
+const TOTAL_WAVES = 16;
+const WAVE_CONFIG = [
+  // ---- 第1波「菌丝先遣」8只：纯🍄教学。阶段①A口分散2.4s×4 → 停4s → 阶段②A口+B口同批各2只1.8s（首次两路同开）----
+  [
+    { groups: [ {type:'spore', count:4, spawnPoint:'A', interval:2.4} ], pauseAfter:4 },
+    { groups: [ {type:'spore', count:2, spawnPoint:'A', interval:1.8}, {type:'spore', count:2, spawnPoint:'B', interval:1.8} ], pauseAfter:0 }
+  ],
+  // ---- 第2波「蝎群侦察」10只：🦂登场。阶段①B口分散渗透2.6s×3 → 停5s → 阶段②A口🍄集中0.9s×5 + B口🦂2.2s×2同批（🦂错峰3s）【分散→集中】----
+  [
+    { groups: [ {type:'scorp', count:3, spawnPoint:'B', interval:2.6} ], pauseAfter:5 },
+    { groups: [ {type:'spore', count:5, spawnPoint:'A', interval:0.9}, {type:'scorp', count:2, spawnPoint:'B', interval:2.2, startDelay:3} ], pauseAfter:0 }
+  ],
+  // ---- 第3波「铁甲蠕动」11只：🪲登场（魔甲30%→月弓/投石克制）。阶段①A口🪲分散2.8s×3 + 同批🍄1.1s×3 → 停6s → 阶段②C口🪲2.2s×2 + 同批🍄集中0.7s×3 ----
+  [
+    { groups: [ {type:'beetle', count:3, spawnPoint:'A', interval:2.8}, {type:'spore', count:3, spawnPoint:'A', interval:1.1} ], pauseAfter:6 },
+    { groups: [ {type:'beetle', count:2, spawnPoint:'C', interval:2.2}, {type:'spore', count:3, spawnPoint:'C', interval:0.7} ], pauseAfter:0 }
+  ],
+  // ---- 第4波「吐孢者」13只：🦎登场（2.5格远程喷吐）。阶段①B口🦎2.4s×2 + 同批🍄1.4s×3 → 停5s → 阶段②C口🦎2.0s×2 + 同批🦂1.8s×2（错峰2s） → 停4s → 阶段③A口🍄集中0.7s×4收尾----
+  [
+    { groups: [ {type:'lizard', count:2, spawnPoint:'B', interval:2.4}, {type:'spore', count:3, spawnPoint:'B', interval:1.4} ], pauseAfter:5 },
+    { groups: [ {type:'lizard', count:2, spawnPoint:'C', interval:2.0}, {type:'scorp', count:2, spawnPoint:'C', interval:1.8, startDelay:2} ], pauseAfter:4 },
+    { groups: [ {type:'spore', count:4, spawnPoint:'A', interval:0.7} ], pauseAfter:0 }
+  ],
+  // ---- 第5波「旧敌合流」19只：旧4怪混编大考【分散→集中→中后分散】。阶段①双路分散侦察3.0s（A🦂×2+B🦎×2+B🍄×2三同批） → 停8s → 阶段②C口🍄集中洪峰0.6s×7 + B口🪲1.0s×2同批 → 停5s → 阶段③拖尾：A口🦎2.4s×2 + C口🦂2.8s×2----
+  [
+    { groups: [ {type:'scorp', count:2, spawnPoint:'A', interval:3.0}, {type:'lizard', count:2, spawnPoint:'B', interval:3.0}, {type:'spore', count:2, spawnPoint:'B', interval:3.0} ], pauseAfter:8 },
+    { groups: [ {type:'spore', count:7, spawnPoint:'C', interval:0.6}, {type:'beetle', count:2, spawnPoint:'B', interval:1.0} ], pauseAfter:5 },
+    { groups: [ {type:'lizard', count:2, spawnPoint:'A', interval:2.4}, {type:'scorp', count:2, spawnPoint:'C', interval:2.8} ], pauseAfter:0 }
+  ],
+  // ---- 第6波「空中来客」14只：🦇登场（飞行·不可拦截·仅对空塔可打）。阶段①C口🦇2.2s×3 + A口🍄1.6s×3同批（空军走长路/地面牵制） → 停5s → 阶段②A口🦂1.6s×3 + C口🦇2.0s×2（错峰2s） → 停4s → 阶段③B口🍄集中0.9s×3收尾----
+  [
+    { groups: [ {type:'bat', count:3, spawnPoint:'C', interval:2.2}, {type:'spore', count:3, spawnPoint:'A', interval:1.6} ], pauseAfter:5 },
+    { groups: [ {type:'scorp', count:3, spawnPoint:'A', interval:1.6}, {type:'bat', count:2, spawnPoint:'C', interval:2.0, startDelay:2} ], pauseAfter:4 },
+    { groups: [ {type:'spore', count:3, spawnPoint:'B', interval:0.9} ], pauseAfter:0 }
+  ],
+  // ---- 第7波「野猪先锋」16只：🐗登场（激怒·掉血加速）。阶段①A口🐗2.6s×2 + 同批🍄1.2s×3 → 停6s → 阶段②B口🍄集中0.6s×6 + A口🐗×1（错峰2s） → 停5s → 阶段③分散拖尾：C口🦇2.2s×2 + C口🦂2.4s×2----
+  [
+    { groups: [ {type:'boar', count:2, spawnPoint:'A', interval:2.6}, {type:'spore', count:3, spawnPoint:'A', interval:1.2} ], pauseAfter:6 },
+    { groups: [ {type:'spore', count:6, spawnPoint:'B', interval:0.6}, {type:'boar', count:1, spawnPoint:'A', interval:1.4, startDelay:2} ], pauseAfter:5 },
+    { groups: [ {type:'bat', count:2, spawnPoint:'C', interval:2.2}, {type:'scorp', count:2, spawnPoint:'C', interval:2.4} ], pauseAfter:0 }
+  ],
+  // ---- 第8波「铁木现身」18只：🪾登场（物甲50%→秘法电锯）。阶段①B口🪾3.0s×2 + 同批🪲1.4s×2 → 停6s → 阶段②A口🍄集中0.7s×6 + 同批🦂1.2s×2 → 停6s → 阶段③分散：C口🦎2.4s×2 + C口🦇2.0s×2 + B口🪾×1 + B口🪲×1----
+  [
+    { groups: [ {type:'treant', count:2, spawnPoint:'B', interval:3.0}, {type:'beetle', count:2, spawnPoint:'B', interval:1.4} ], pauseAfter:6 },
+    { groups: [ {type:'spore', count:6, spawnPoint:'A', interval:0.7}, {type:'scorp', count:2, spawnPoint:'A', interval:1.2} ], pauseAfter:6 },
+    { groups: [ {type:'lizard', count:2, spawnPoint:'C', interval:2.4}, {type:'bat', count:2, spawnPoint:'C', interval:2.0}, {type:'treant', count:1, spawnPoint:'B', interval:2.6}, {type:'beetle', count:1, spawnPoint:'B', interval:2.6, startDelay:1} ], pauseAfter:0 }
+  ],
+  // ---- 第9波「移动血泉」20只：🌼登场（回血光环+死亡爆孢·必集火）。阶段①C口🌼3.0s×2 + 同批护送🍄1.2s×4 → 停6s → 阶段②A口🍄集中0.6s×6 + B口🦂1.0s×3同批 → 停6s → 阶段③分散拖尾：B口🦎2.4s×2 + A口🦇2.0s×2 + B口🪲×1----
+  [
+    { groups: [ {type:'bloom', count:2, spawnPoint:'C', interval:3.0}, {type:'spore', count:4, spawnPoint:'C', interval:1.2} ], pauseAfter:6 },
+    { groups: [ {type:'spore', count:6, spawnPoint:'A', interval:0.6}, {type:'scorp', count:3, spawnPoint:'B', interval:1.0} ], pauseAfter:6 },
+    { groups: [ {type:'lizard', count:2, spawnPoint:'B', interval:2.4}, {type:'bat', count:2, spawnPoint:'A', interval:2.0}, {type:'beetle', count:1, spawnPoint:'B', interval:2.6, startDelay:1} ], pauseAfter:0 }
+  ],
+  // ---- 第10波「爆孢伏兵」21只：🐛登场（死亡自爆50真伤+黏液·别贴脸堵路）。阶段①分散：A口🐛3.0s×2 + B口🐛×1（错峰1.5s） + B口🦎2.6s×2 → 停5s → 阶段②C口🍄集中0.6s×7 + A口🐗1.4s×2同批 → 停6s → 阶段③B口🦇1.6s×3 + C口🐛×1（错峰2s） + B口🦂1.8s×3（错峰1s）----
+  [
+    { groups: [ {type:'worm', count:2, spawnPoint:'A', interval:3.0}, {type:'worm', count:1, spawnPoint:'B', interval:3.0, startDelay:1.5}, {type:'lizard', count:2, spawnPoint:'B', interval:2.6} ], pauseAfter:5 },
+    { groups: [ {type:'spore', count:7, spawnPoint:'C', interval:0.6}, {type:'boar', count:2, spawnPoint:'A', interval:1.4} ], pauseAfter:6 },
+    { groups: [ {type:'bat', count:3, spawnPoint:'B', interval:1.6}, {type:'worm', count:1, spawnPoint:'C', interval:2.0, startDelay:2}, {type:'scorp', count:3, spawnPoint:'B', interval:1.8, startDelay:1} ], pauseAfter:0 }
+  ],
+  // ---- 第11波「潮汐」23只：全9怪混编前奏【分散→集中→分散完整三段】。阶段①分散渗透：A🦂×3 + B🦎×2 + C🦇×1（2.4~2.8s同批） → 停7s → 阶段②集中洪峰：C口🍄0.5s×9 + B口🐗1.2s×2同批 → 停7s → 阶段③分散拖尾：A口🐛2.6s×2 + C口🦇2.2s×2 + B口🪲×1 + B口🦎×1----
+  [
+    { groups: [ {type:'scorp', count:3, spawnPoint:'A', interval:2.8}, {type:'lizard', count:2, spawnPoint:'B', interval:2.8}, {type:'bat', count:1, spawnPoint:'C', interval:2.4, startDelay:1} ], pauseAfter:7 },
+    { groups: [ {type:'spore', count:9, spawnPoint:'C', interval:0.5}, {type:'boar', count:2, spawnPoint:'B', interval:1.2} ], pauseAfter:7 },
+    { groups: [ {type:'worm', count:2, spawnPoint:'A', interval:2.6}, {type:'bat', count:2, spawnPoint:'C', interval:2.2}, {type:'beetle', count:1, spawnPoint:'B', interval:2.4, startDelay:2}, {type:'lizard', count:1, spawnPoint:'B', interval:2.4, startDelay:3.2} ], pauseAfter:0 }
+  ],
+  // ---- 第12波「左右开弓」26只：【先集中后分散】。阶段①三同批集中：A口🍄0.6s×8 + B口🍄0.7s×5 + B口🦂1.2s×2（错峰2s） → 停6s → 阶段②中后分散：C口🪾2.6s×2 + A口🦎2.4s×3 → 停5s → 阶段③：C口🦇1.8s×3 + B口🐛2.2s×2 + A口🐗×1（错峰2s）----
+  [
+    { groups: [ {type:'spore', count:8, spawnPoint:'A', interval:0.6}, {type:'spore', count:5, spawnPoint:'B', interval:0.7}, {type:'scorp', count:2, spawnPoint:'B', interval:1.2, startDelay:2} ], pauseAfter:6 },
+    { groups: [ {type:'treant', count:2, spawnPoint:'C', interval:2.6}, {type:'lizard', count:3, spawnPoint:'A', interval:2.4} ], pauseAfter:5 },
+    { groups: [ {type:'bat', count:3, spawnPoint:'C', interval:1.8}, {type:'worm', count:2, spawnPoint:'B', interval:2.2}, {type:'boar', count:1, spawnPoint:'A', interval:2.0, startDelay:2} ], pauseAfter:0 }
+  ],
+  // ---- 第13波「菌丝狂舞」30只。阶段①B口🪾2.8s×2 + 同批🪲1.2s×4 → 停5s → 阶段②集中双线洪峰（三同批）：A口🍄0.5s×8 + C口🍄0.6s×6 + A口🐗1.2s×2（错峰2s） → 停6s → 阶段③分散谢幕：A口🐛2.4s×2 + C口🌼×2 + C口🦇2.0s×2（错峰1.5s） + B口🦂2.2s×2（错峰3s）----
+  [
+    { groups: [ {type:'treant', count:2, spawnPoint:'B', interval:2.8}, {type:'beetle', count:4, spawnPoint:'B', interval:1.2} ], pauseAfter:5 },
+    { groups: [ {type:'spore', count:8, spawnPoint:'A', interval:0.5}, {type:'spore', count:6, spawnPoint:'C', interval:0.6}, {type:'boar', count:2, spawnPoint:'A', interval:1.2, startDelay:2} ], pauseAfter:6 },
+    { groups: [ {type:'worm', count:2, spawnPoint:'A', interval:2.4}, {type:'bloom', count:2, spawnPoint:'C', interval:2.8}, {type:'bat', count:2, spawnPoint:'C', interval:2.0, startDelay:1.5}, {type:'scorp', count:2, spawnPoint:'B', interval:2.2, startDelay:3} ], pauseAfter:0 }
+  ],
+  // ---- 第14波「山雨欲来」35只：【分散开场→集中主力→分散残兵】。阶段①分散：A🦂×4 + C🦎×2 + B🦇×3（2.4~2.8s同批） → 停7s → 阶段②集中主力（三同批）：B口🍄0.5s×10 + A口🐗1.2s×4 + B口🪲1.0s×4（错峰2s） → 停7s → 阶段③残兵：C口🐛2.4s×4 + A口🦎2.6s×3 + C口🌼×1（错峰2s）----
+  [
+    { groups: [ {type:'scorp', count:4, spawnPoint:'A', interval:2.8}, {type:'lizard', count:2, spawnPoint:'C', interval:2.8}, {type:'bat', count:3, spawnPoint:'B', interval:2.4, startDelay:1} ], pauseAfter:7 },
+    { groups: [ {type:'spore', count:10, spawnPoint:'B', interval:0.5}, {type:'boar', count:4, spawnPoint:'A', interval:1.2}, {type:'beetle', count:4, spawnPoint:'B', interval:1.0, startDelay:2} ], pauseAfter:7 },
+    { groups: [ {type:'worm', count:4, spawnPoint:'C', interval:2.4}, {type:'lizard', count:3, spawnPoint:'A', interval:2.6}, {type:'bloom', count:1, spawnPoint:'C', interval:3.0, startDelay:2} ], pauseAfter:0 }
+  ],
+  // ---- 第15波「长夜前夕」40只·四阶段。阶段①分散侦察（三同批）：A🦂×3 + B🦎×3 + C🦇×3 → 停7s → 阶段②集中洪峰（三同批）：A口🍄0.5s×8 + B口🐗1.2s×3 + C口🍄0.6s×7（错峰1.5s） → 停8s → 阶段③重甲推进：B口🪾2.2s×3 + 同批🪲1.0s×4 → 停6s → 阶段④分散谢幕：C口🐛2.4s×2 + A口🌼2.6s×2 + A口🦇2.0s×2（错峰2s）----
+  [
+    { groups: [ {type:'scorp', count:3, spawnPoint:'A', interval:2.8}, {type:'lizard', count:3, spawnPoint:'B', interval:2.8}, {type:'bat', count:3, spawnPoint:'C', interval:2.4, startDelay:1} ], pauseAfter:7 },
+    { groups: [ {type:'spore', count:8, spawnPoint:'A', interval:0.5}, {type:'boar', count:3, spawnPoint:'B', interval:1.2}, {type:'spore', count:7, spawnPoint:'C', interval:0.6, startDelay:1.5} ], pauseAfter:8 },
+    { groups: [ {type:'treant', count:3, spawnPoint:'B', interval:2.2}, {type:'beetle', count:4, spawnPoint:'B', interval:1.0} ], pauseAfter:6 },
+    { groups: [ {type:'worm', count:2, spawnPoint:'C', interval:2.4}, {type:'bloom', count:2, spawnPoint:'A', interval:2.6}, {type:'bat', count:2, spawnPoint:'A', interval:2.0, startDelay:2} ], pauseAfter:0 }
+  ],
+  // ---- 第16波「菌潮终局」48只·四幕压轴。幕1分散开幕（三同批）：A🦂×3 + B🦎×3 + C🦇×3 → 停6s → 幕2集中菌潮（三同批）：A口🍄0.5s×8 + B口🍄0.5s×8 + C口🐗1.2s×3（错峰2s） → 停7s → 幕3铁木压境：B口🪾2.0s×4 + B口🪲0.9s×3（错峰1s） + A口🐛2.0s×3（错峰2s） → 停7s → 幕4终局齐飞（四同批）：C口🌼2.4s×2 + A口🐗1.2s×2 + C口🦇1.0s×4（错峰1s） + B口🐛2.2s×2（错峰3s）----
+  [
+    { groups: [ {type:'scorp', count:3, spawnPoint:'A', interval:2.8}, {type:'lizard', count:3, spawnPoint:'B', interval:2.8}, {type:'bat', count:3, spawnPoint:'C', interval:2.4, startDelay:1} ], pauseAfter:6 },
+    { groups: [ {type:'spore', count:8, spawnPoint:'A', interval:0.5}, {type:'spore', count:8, spawnPoint:'B', interval:0.5}, {type:'boar', count:3, spawnPoint:'C', interval:1.2, startDelay:2} ], pauseAfter:7 },
+    { groups: [ {type:'treant', count:4, spawnPoint:'B', interval:2.0}, {type:'beetle', count:3, spawnPoint:'B', interval:0.9, startDelay:1}, {type:'worm', count:3, spawnPoint:'A', interval:2.0, startDelay:2} ], pauseAfter:7 },
+    { groups: [ {type:'bloom', count:2, spawnPoint:'C', interval:2.4}, {type:'boar', count:2, spawnPoint:'A', interval:1.2}, {type:'bat', count:4, spawnPoint:'C', interval:1.0, startDelay:1}, {type:'worm', count:2, spawnPoint:'B', interval:2.2, startDelay:3} ], pauseAfter:0 }
+  ]
+];
+
+let game = null;
+
+// ==================== 怪物系统 ====================
+class Enemy {
+  constructor(type, waveIndex, spawnId) {
+    const cfg = ENEMY_CFG[type];
+    if (!cfg) { this.alive = false; return; }
+    this.type = type;
+    this.cfg = cfg;
+    this.spawnId = spawnId;
+    this.pathPoints = PATHS_BY_SPAWN[spawnId] || PATH_POINTS_A;
+    this.alive = true;
+    this.pathIndex = 0;
+    this.x = this.pathPoints[0].x;
+    this.y = this.pathPoints[0].y;
+    this.maxHp = cfg.maxHp;
+    this.hp = cfg.maxHp;
+    this.speed = cfg.speed;
+    this.baseSpeed = cfg.speed;
+    this.damage = [...cfg.damage];
+    this.bounty = cfg.bounty;
+    this.lifeCost = cfg.lifeCost;
+    this.physDef = cfg.physDef;
+    this.magDef = cfg.magDef;
+    this.expReward = cfg.expReward;
+    this.isBoss = !!cfg.isBoss;
+    this.isFlying = !!cfg.isFlying;   // 对空规则总开关：飞行怪不可拦截/不可被地面系主动瞄准
+    this.emoji = cfg.emoji;
+    this.waveIndex = waveIndex;
+    this.rangedTimer = 0;
+    if (game && !game.bestiaryUnlocked.has(type)) {
+      game.bestiaryUnlocked.add(type);
+      game.bestiaryNew.add(type);
+      game.updateBestiaryBadge();
+      game.showToast(`📕 图鉴解锁：${cfg.name}！`);
+    }
+    this.blocked = false;
+    this.blocker = null;
+    this.attackTimer = 0;
+    this.flashTimer = 0;
+    this.slowTimer = 0;
+    this.slowFactor = 1;
+    this.moonMarkTimer = 0;
+    this.moonMarkMul = 0;
+    this.shredTimer = 0;
+    this.shredMul = 0;
+    this.stunTimer = 0;
+    this.rageStacks = 0;
+  }
+
+  effPhysDef() { return Math.max(0, this.physDef - (this.shredTimer > 0 ? this.shredMul : 0)); }
+
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return;
+    if (!this.alive) return;
+    if (!isFinite(this.x) || !isFinite(this.y)) {
+      const pt = this.pathPoints[Math.max(0, Math.min(this.pathIndex, this.pathPoints.length - 1))];
+      this.x = pt.x; this.y = pt.y;
+    }
+    if (this.hp <= 0) { this.die(); return; }
+    this.flashTimer = Math.max(0, this.flashTimer - dt);
+    // 🐗菌化野猪【激怒】：每损失10%最大血量移速+10%，最多叠6层
+    if (this.type === 'boar') {
+      this.rageStacks = Math.min(6, Math.floor((1 - this.hp / this.maxHp) / 0.10));
+    }
+    // 🌼腐化花苞【孢子光环】：2.5格内友军（含自己）每秒回复18点生命
+    if (this.type === 'bloom') {
+      for (let e of game.enemies) {
+        if (!e.alive || e.hp <= 0) continue;
+        if (distXY(this.x, this.y, e.x, e.y) <= CELL * 2.5) {
+          e.hp = Math.min(e.maxHp, e.hp + 18 * dt);
+        }
+      }
+    }
+    if (this.moonMarkTimer > 0) this.moonMarkTimer -= dt;
+    if (this.shredTimer > 0) this.shredTimer -= dt;
+    if (this.slowTimer > 0) { this.slowTimer -= dt; if (this.slowTimer <= 0) this.slowFactor = 1; }
+    this.speed = this.baseSpeed * (1 + 0.10 * (this.rageStacks || 0)) * this.slowFactor;
+    // 孢子蜥蜴：远程喷吐（有单位在2.5格内则站定喷吐，否则前进）
+    if (this.type === 'lizard') {
+      if (this.blocked && this.blocker && this.blocker.hp > 0) {
+        // 被拦截：尾击近战
+        this.attackTimer -= dt;
+        if (this.attackTimer <= 0) {
+          this.attackTimer = 1.0;
+          this.blocker.takeDamage(randRange(this.damage[0], this.damage[1]), 'physical', this);
+        }
+        return;
+      }
+      const u = this.nearestUnit(this.cfg.rangedRange * CELL);
+      if (u) {
+        this.rangedTimer -= dt;
+        if (this.rangedTimer <= 0) {
+          this.rangedTimer = this.cfg.rangedInterval || 1.2;
+          const d = randRange(this.cfg.rangedDamage[0], this.cfg.rangedDamage[1]);
+          game.projectiles.push(new SpitProjectile(this, u, d));
+        }
+        return;   // 站定喷吐，不前进
+      }
+    }
+    if (this.blocked && this.blocker && this.blocker.hp > 0 && (this.blocker.stunTimer || 0) <= 0 && this.blocker.state !== 'respawning') {
+      this.attackTimer -= dt;
+      if (this.attackTimer <= 0) {
+        this.attackTimer = 1.0;
+        this.blocker.takeDamage(randRange(this.damage[0], this.damage[1]), 'physical', this);
+      }
+      return;
+    }
+    if (this.blocked && (!this.blocker || this.blocker.hp <= 0 || (this.blocker.stunTimer || 0) > 0 || this.blocker.state === 'respawning' ||
+        distXY(this.x, this.y, this.blocker.x, this.blocker.y) > CELL * 1.8)) {
+      this.blocked = false; this.blocker = null;
+    }
+    this.moveAlongPath(dt);
+  }
+
+  nearestUnit(range) {
+    let best = null, bd = range;
+    for (let u of getAllUnits()) {
+      if (u.hp <= 0 || u.state === 'respawning') continue;
+      const d = distXY(this.x, this.y, u.x, u.y);
+      if (d <= bd) { bd = d; best = u; }
+    }
+    return best;
+  }
+
+  moveAlongPath(dt) {
+    if (this.pathIndex >= this.pathPoints.length - 1) { this.reachBase(); return; }
+    const target = this.pathPoints[this.pathIndex + 1];
+    const dx = target.x - this.x, dy = target.y - this.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 4) {
+      this.pathIndex++;
+      this.x = target.x; this.y = target.y;
+      if (this.pathIndex >= this.pathPoints.length - 1) { this.reachBase(); return; }
+    } else if (d > 0.001) {
+      const move = this.speed * dt;
+      this.x += (dx/d) * Math.min(move, d);
+      this.y += (dy/d) * Math.min(move, d);
+    }
+  }
+
+  takeDamage(dmg, type, source, silent) {
+    let actual = dmg;
+    if (type === 'physical') actual *= (1 - this.effPhysDef());
+    else if (type === 'magic') actual *= (1 - this.magDef);
+    if (this.moonMarkTimer > 0) actual *= (1 + this.moonMarkMul);
+    actual = Math.max(1, actual);
+    this.hp -= actual;
+    this.flashTimer = 0.1;
+    if (!silent) game.addDamageText(this.x, this.y - 18, Math.floor(actual), type);
+    return actual;
+  }
+
+  die() {
+    if (!this.alive) return;
+    this.alive = false;
+    game.money += this.bounty;
+    // 🐛孢囊蠕虫【爆孢】：死亡自爆50真伤（1格内我方单位）+ 菌丝黏液3秒
+    if (this.type === 'worm') {
+      game.addEffect('explosion', this.x, this.y, CELL * 0.8);
+      for (let u of getAllUnits()) {
+        if (!u || u.hp <= 0 || u.state === 'respawning') continue;
+        if (distXY(this.x, this.y, u.x, u.y) <= CELL) {
+          u.takeDamage(50, 'true', this);
+        }
+      }
+      game.slimes.push({ x: this.x, y: this.y, life: 3, maxLife: 3 });
+    }
+    // 🌼腐化花苞【爆孢】：死亡原地爆出2只孢子兽（继承路径进度）
+    if (this.type === 'bloom') {
+      game.addEffect('spit', this.x, this.y, 26);
+      for (let i = 0; i < 2; i++) {
+        const sp = new Enemy('spore', this.waveIndex, this.spawnId);
+        if (!sp.alive) continue;
+        let bi = 0, bd = Infinity;
+        for (let j = 0; j < this.pathPoints.length; j++) {
+          const d = distXY(this.x, this.y, this.pathPoints[j].x, this.pathPoints[j].y);
+          if (d < bd) { bd = d; bi = j; }
+        }
+        sp.pathIndex = bi;
+        const pt = this.pathPoints[bi];
+        sp.x = pt.x + (i === 0 ? -9 : 9);
+        sp.y = pt.y;
+        game.enemies.push(sp);
+      }
+    }
+    if (this.heroEngaged && game.hero && game.hero.state !== 'dead') game.hero.onKillEnemy(this);
+    if (this.blocker) { this.blocker.target = null; this.blocker = null; }
+  }
+
+  reachBase() {
+    this.alive = false;
+    game.lives -= this.lifeCost;
+    game.addDamageText(this.x, this.y, `-${this.lifeCost} ❤️`, 'life');
+  }
+
+  draw(ctx) {
+    if (!this.alive) return;
+    const fy = this.isFlying ? this.y - 14 : this.y;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.ellipse(this.x, this.y + 14, this.isFlying ? 8 : 12, this.isFlying ? 3 : 5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(25,45,35,0.7)';
+    ctx.beginPath(); ctx.arc(this.x, fy, 10, 0, Math.PI*2); ctx.fill();
+    ctx.font = '26px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (this.flashTimer > 0) ctx.globalAlpha = 0.4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 2;
+    ctx.strokeText(this.emoji, this.x, fy);
+    ctx.fillText(this.emoji, this.x, fy);
+    ctx.globalAlpha = 1;
+    if (this.isFlying) {
+      ctx.font = '12px serif';
+      ctx.fillText('🪽', this.x + 19, fy - 17);
+    }
+    if (this.type === 'boar' && this.rageStacks > 0) {
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = '#ff8787';
+      ctx.fillText(`🔥+${this.rageStacks * 10}%`, this.x, fy + 28);
+    }
+    if (this.type === 'bloom') {
+      ctx.save();
+      ctx.globalAlpha = 0.09;
+      ctx.fillStyle = '#69db7c';
+      ctx.beginPath(); ctx.arc(this.x, this.y, CELL * 2.5, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    if (this.moonMarkTimer > 0) {
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillStyle = '#c8d8ff';
+      ctx.fillText('🌙', this.x + 20, fy - 26);
+    }
+    if (this.shredTimer > 0) {
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = '#ffa94d';
+      ctx.fillText(`破甲-${Math.round(this.shredMul*100)}%`, this.x, fy + 28);
+    }
+    const bw = 26, bh = 4;
+    ctx.fillStyle = '#333';
+    ctx.fillRect(this.x - bw/2, fy - 20, bw, bh);
+    const ratio = Math.max(0, this.hp / this.maxHp);
+    ctx.fillStyle = ratio > 0.5 ? '#51cf66' : ratio > 0.25 ? '#fcc419' : '#ff6b6b';
+    ctx.fillRect(this.x - bw/2, fy - 20, bw * ratio, bh);
+  }
+}
+
+// 孢子蜥蜴的喷吐弹（直线飞行）
+class SpitProjectile {
+  constructor(enemy, target, damage) {
+    this.target = target; this.damage = damage;
+    this.x = enemy.x; this.y = enemy.y;
+    this.speed = 320;
+    this.alive = true;
+    this.t = 0;
+  }
+  update(dt) {
+    if (!this.alive) return;
+    this.t += dt;
+    if (!this.target || this.target.hp <= 0 || this.t > 2) { this.alive = false; return; }
+    const dx = this.target.x - this.x, dy = this.target.y - this.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 10) {
+      this.alive = false;
+      this.target.takeDamage(this.damage, 'physical', this);
+      game.addEffect('spit', this.target.x, this.target.y, 10);
+      return;
+    }
+    const move = this.speed * dt;
+    this.x += (dx/d) * move; this.y += (dy/d) * move;
+  }
+  draw(ctx) {
+    if (!this.alive) return;
+    ctx.fillStyle = '#a9e34b';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 4, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+class Effect {
+  constructor(type, x, y, radius) {
+    this.type = type; this.x = x; this.y = y;
+    this.radius = radius || 20;
+    this.life = 0.5; this.maxLife = 0.5;
+    if (type === 'moonstrike') { this.life = 0.45; this.maxLife = 0.45; }
+  }
+  update(dt) { if (!isFinite(dt) || dt <= 0) return this.life > 0; this.life -= dt; return this.life > 0; }
+  draw(ctx) {
+    const a = this.life / this.maxLife;
+    ctx.save();
+    if (this.type === 'explosion') {
+      ctx.fillStyle = `rgba(255,100,50,${a*0.5})`;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.radius * (2-a), 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = `rgba(255,200,50,${a*0.6})`;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.radius * (1-a*0.5), 0, Math.PI*2); ctx.fill();
+    } else if (this.type === 'spark') {
+      ctx.fillStyle = `rgba(255,220,120,${a})`;
+      ctx.beginPath(); ctx.arc(this.x, this.y, 3, 0, Math.PI*2); ctx.fill();
+    } else if (this.type === 'spit') {
+      ctx.fillStyle = `rgba(169,227,75,${a*0.7})`;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.radius * (1.5 - a*0.5), 0, Math.PI*2); ctx.fill();
+    } else if (this.type === 'moonstrike') {
+      // 月光冲击：天降光柱
+      ctx.shadowColor = '#c8d8ff'; ctx.shadowBlur = 18;
+      const top = this.y - 160 * (1 - a) - 20;
+      ctx.strokeStyle = `rgba(200,216,255,${a})`;
+      ctx.lineWidth = 7 * a + 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(this.x, top); ctx.lineTo(this.x, this.y + 8); ctx.stroke();
+      ctx.fillStyle = `rgba(230,238,255,${a * 0.85})`;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.radius * (1.4 - a*0.4), 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+    } else if (this.type === 'flash') {
+      ctx.fillStyle = `rgba(180,255,200,${a*0.8})`;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.radius * (1.3 - a*0.3), 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+class DamageText {
+  constructor(x, y, text, type) {
+    this.x = x; this.y = y; this.text = text; this.type = type;
+    this.life = 1.0; this.vy = -40;
+  }
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return this.life > 0;
+    this.life -= dt;
+    this.y += this.vy * dt;
+    this.vy += 60 * dt;
+    return this.life > 0;
+  }
+  draw(ctx) {
+    const a = Math.min(1, this.life * 2);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    let color = '#fff';
+    if (this.type === 'physical') color = '#ffd43b';
+    else if (this.type === 'magic') color = '#74c0fc';
+    else if (this.type === 'true') color = '#ff8787';
+    else if (this.type === 'life') color = '#ff6b6b';
+    else if (this.type === 'shield') color = '#69db7c';
+    ctx.fillStyle = color;
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.lineWidth = 2;
+    ctx.strokeText(this.text, this.x, this.y);
+    ctx.fillText(this.text, this.x, this.y);
+    ctx.restore();
+  }
+}
+
+// 可拦截/可被攻击的地面单位（士兵+援军+英雄）
+function getAllUnits() {
+  const list = [];
+  if (!game) return list;
+  for (let t of (game.towers || [])) {
+    if (t.type === 'barracks' && t.soldiers) {
+      for (let s of t.soldiers) if (s.state !== 'respawning') list.push(s);
+    }
+  }
+  list.push(...game.reinforces);
+  if (game.hero && game.hero.state !== 'dead') list.push(game.hero);
+  return list;
+}
+
+// ==================== 精灵兵营士兵（🧝‍♀️ 身法轻盈·2级起远程白嫖） ====================
+class ElfSoldier {
+  constructor(barracks, idx) {
+    this.barracks = barracks;
+    this.idx = idx;
+    this.state = 'idle';
+    this.x = barracks.x; this.y = barracks.y;
+    this.deployX = barracks.x; this.deployY = barracks.y;
+    this.target = null;
+    this.hp = 0; this.maxHp = 0;
+    this.meleeDamage = [0,0];
+    this.rangedDamage = null;
+    this.armor = 0;
+    this.attackTimer = 0;
+    this.shootTimer = 0;
+    this.respawnTimer = 0;
+    this.speed = 144;   // 比一代士兵(120)快20%
+    this.emoji = '🧝‍♀️';
+    this.combatTimer = 0;
+    this.flashTimer = 0;
+    this.shieldTimer = 0;
+    this.shieldCd = 0;
+    this.syncStats();
+    this.hp = this.maxHp;
+  }
+  syncStats() {
+    if (!this.barracks || !this.barracks.cfg) return;
+    const lv = this.barracks.level - 1;
+    const cfg = this.barracks.cfg;
+    this.maxHp = cfg.soldierHp[lv];
+    this.meleeDamage = cfg.soldierDamage[lv];
+    this.rangedDamage = cfg.soldierRanged ? cfg.soldierRanged[lv] : null;
+    this.armor = cfg.soldierArmor[lv];
+    if (this.state !== 'respawning') {
+      this.hp = Math.min(this.hp || this.maxHp, this.maxHp);
+      if (this.hp <= 0) this.hp = this.maxHp;
+    }
+  }
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return;
+    if ((this.stunTimer || 0) > 0) { this.stunTimer -= dt; this.releaseTarget(); this.state = 'idle'; return; }
+    // 菌丝黏液：我方单位踏入移速-30%
+    this.spdMul = 1;
+    if (game && game.slimes) {
+      for (let sl of game.slimes) {
+        if (distXY(this.x, this.y, sl.x, sl.y) <= CELL) { this.spdMul = 0.7; break; }
+      }
+    }
+    if (this.combatTimer > 0) this.combatTimer -= dt;
+    if (this.shieldTimer > 0) this.shieldTimer -= dt;
+    if (this.shieldCd > 0) this.shieldCd -= dt;
+    if (this.state === 'respawning') {
+      this.respawnTimer -= dt;
+      if (this.respawnTimer <= 0) this.respawn();
+      return;
+    }
+    if (this.hp <= 0) { this.die(); return; }
+    if (!this.barracks || !game.towers.includes(this.barracks)) { this.hp = 0; this.die(); return; }
+    // 月泉祝福：脱战回血+6/秒
+    if (this.barracks.hasSkill('月泉祝福') && this.combatTimer <= 0) {
+      this.hp = Math.min(this.maxHp, this.hp + 6 * dt);
+    }
+    // 回防回血：回到部署点站定且脱战3秒后，每秒回复50生命（战斗中被击中会刷新脱战计时，绝不偷回）
+    if (this.combatTimer <= 0 && distXY(this.x, this.y, this.deployX, this.deployY) <= 16) {
+      this.hp = Math.min(this.maxHp, this.hp + 50 * dt);
+    }
+    if (this.target && (!this.target.alive || this.target.hp <= 0)) { this.releaseTarget(); this.target = null; }
+    // 缰绳：离部署点过远先归位
+    if (distXY(this.x, this.y, this.deployX, this.deployY) > CELL * 2) {
+      if (this.target) { this.releaseTarget(); this.target = null; }
+      this.moveTo(this.deployX, this.deployY, dt);
+      this.state = 'moving';
+      return;
+    }
+    // 均分重索敌（一代机制）：优先换到人少的目标，换前释放旧目标
+    this.retargetTimer = (this.retargetTimer || 0) - dt;
+    if (this.retargetTimer <= 0) {
+      this.retargetTimer = 0.4;
+      const nt = this.findTarget();
+      if (nt && nt !== this.target) {
+        const cur = this.target ? this.countOnTarget(this.target) : 999;
+        if (this.countOnTarget(nt) < cur - 0.5) { this.releaseTarget(); this.target = nt; }
+      }
+    }
+    if (!this.target) this.target = this.findTarget();
+    if (this.target) {
+      const d = distXY(this.x, this.y, this.target.x, this.target.y);
+      if (this.target.isFlying) {
+        // 对空规则④：士兵只射不拦——飞行单位不可被近战拦截/攻击
+        if (this.target.blocker === this) { this.target.blocked = false; this.target.blocker = null; }
+        if (this.rangedDamage && d <= CELL * 2.5) {
+          this.shootTimer -= dt;
+          if (this.shootTimer <= 0) {
+            this.shootTimer = 1.2;
+            game.projectiles.push(new ArrowProjectile(this, this.target, randRange(this.rangedDamage[0], this.rangedDamage[1]) * (this.dmgBuffFactor || 1)));
+          }
+        }
+      } else if (d <= CELL * 0.9) {
+        // 近战：拦截+双刃
+        this.state = 'fighting';
+        this.combatTimer = 3;
+        if (!this.target.blocked) { this.target.blocked = true; this.target.blocker = this; }
+        this.attackTimer -= dt;
+        if (this.attackTimer <= 0) {
+          this.attackTimer = 1.0;
+          this.target.takeDamage(randRange(this.meleeDamage[0], this.meleeDamage[1]) * (this.dmgBuffFactor || 1), 'physical', this);
+        }
+      } else if (this.rangedDamage && d <= CELL * 2.5) {
+        // 远程站桩（设计稿本意）：敌人进2.5格→站定射箭白嫖，绝不冲锋送死
+        this.state = 'idle';
+        if (this.target.blocker === this) { this.target.blocked = false; this.target.blocker = null; }
+        this.shootTimer -= dt;
+        if (this.shootTimer <= 0) {
+          this.shootTimer = 1.2;
+          game.projectiles.push(new ArrowProjectile(this, this.target, randRange(this.rangedDamage[0], this.rangedDamage[1]) * (this.dmgBuffFactor || 1)));
+        }
+      } else {
+        // 近战追猎（仅无远程的一级兵营）或目标在2.5格外：才冲锋
+        if (this.target.blocker === this) { this.target.blocked = false; this.target.blocker = null; }
+        this.moveTo(this.target.x, this.target.y, dt);
+        this.state = 'moving';
+      }
+    } else {
+      const d = distXY(this.x, this.y, this.deployX, this.deployY);
+      if (d > 10) { this.moveTo(this.deployX, this.deployY, dt); this.state = 'moving'; }
+      else this.state = 'idle';
+    }
+  }
+  findTarget() {
+    // 锁敌以士兵自身为圆心：近战0.9格贴身才拦；2级+远程弓箭2.5格白嫖（飞行只射不拦）
+    const maxR = this.rangedDamage ? CELL * 2.5 : CELL * 0.9;
+    const cands = [];
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0) continue;
+      if (e.isFlying && !this.rangedDamage) continue;   // 对空规则④：飞行仅2级+远程弓箭可射（只射不拦）
+      const d = distXY(this.x, this.y, e.x, e.y);
+      if (d <= maxR) cands.push({ enemy: e, dist: d });
+    }
+    if (!cands.length) return null;
+    // 一代机制：同伴少的目标优先（自动均分防扎堆），其次距离近优先
+    cands.sort((a, b) => {
+      const ca = this.countOnTarget(a.enemy), cb = this.countOnTarget(b.enemy);
+      if (ca !== cb) return ca - cb;
+      return a.dist - b.dist;
+    });
+    return cands[0].enemy;
+  }
+  moveTo(tx, ty, dt) {
+    // BFS寻路：目标格变化或路径走完时重算，绕开水域/障碍/塔位
+    const dg = pixelToGrid(tx, ty);
+    const dKey = dg.r + ',' + dg.c;
+    if (!this.uPath || this.uPathKey !== dKey || this.uPathIdx >= this.uPath.length) {
+      this.uPath = findUnitPath(this.x, this.y, tx, ty);
+      this.uPathKey = dKey;
+      this.uPathIdx = 0;
+    }
+    if (!this.uPath || !this.uPath.length) return;
+    let wp = this.uPath[this.uPathIdx];
+    let d = distXY(this.x, this.y, wp.x, wp.y);
+    if (d < 6) {
+      this.uPathIdx++;
+      if (this.uPathIdx >= this.uPath.length) return;
+      wp = this.uPath[this.uPathIdx];
+      d = distXY(this.x, this.y, wp.x, wp.y);
+      if (d < 0.001) return;
+    }
+    let sp = this.speed * (this.spdMul || 1);
+    if (this.barracks && this.barracks.hasSkill('风行步')) sp *= 1.25;
+    const move = sp * dt;
+    this.x += ((wp.x - this.x)/d) * Math.min(move, d);
+    this.y += ((wp.y - this.y)/d) * Math.min(move, d);
+  }
+  releaseTarget() {
+    // 一代机制：释放拦截时优先把blocker移交给同目标的队友，没有队友才解除
+    if (!this.target) return;
+    if (this.target.blocker === this) {
+      const other = this.barracks && this.barracks.soldiers ? this.barracks.soldiers.find(s =>
+        s !== this && s.target === this.target && s.hp > 0 && s.state !== 'respawning'
+      ) : null;
+      if (other) this.target.blocker = other;
+      else { this.target.blocked = false; this.target.blocker = null; }
+    }
+    this.target = null;
+  }
+  // 目标均分统计（兵营式防扎堆）
+  countOnTarget(enemy) {
+    if (!enemy || !this.barracks || !this.barracks.soldiers) return 999;
+    return this.barracks.soldiers.filter(s =>
+      s !== this && s.target === enemy && s.hp > 0 && s.state !== 'respawning'
+    ).length;
+  }
+  takeDamage(dmg, type, source) {
+    if (!this.barracks) return;
+    this.combatTimer = 3.0;
+    // 风行步：近战闪避
+    if (this.barracks.hasSkill('风行步') && source && source.alive && distXY(this.x, this.y, source.x, source.y) <= CELL * 1.2) {
+      const chance = this.barracks.getSkillLevel('风行步') === 1 ? 0.20 : 0.30;
+      if (Math.random() < chance) {
+        game.addDamageText(this.x, this.y - 22, '闪避!', 'shield');
+        return;
+      }
+    }
+    let actual = dmg;
+    if (type === 'physical') actual *= (1 - this.armor);
+    // 月泉祝福：濒危减伤
+    if (this.barracks.hasSkill('月泉祝福') && this.hp < this.maxHp * 0.3 && this.shieldCd <= 0) {
+      this.shieldTimer = 3; this.shieldCd = 12;
+      game.addDamageText(this.x, this.y - 34, '🌙月泉护体!', 'shield');
+    }
+    if (this.shieldTimer > 0) actual *= 0.6;
+    this.hp -= actual;
+    this.flashTimer = 0.1;
+    game.addDamageText(this.x, this.y - 20, Math.floor(actual), type);
+  }
+  die() {
+    this.releaseTarget();
+    this.state = 'respawning';
+    this.respawnTimer = 10;
+  }
+  respawn() {
+    this.state = 'idle';
+    this.hp = this.maxHp;
+    this.x = this.barracks.x; this.y = this.barracks.y;
+  }
+  setDeploy(x, y) { this.deployX = x; this.deployY = y; }
+  draw(ctx) {
+    if (this.state === 'respawning') return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(25,45,35,0.8)';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 16, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = this.shieldTimer > 0 ? 'rgba(160,220,255,0.8)' : 'rgba(140,233,154,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(this.x, this.y, 16, 0, Math.PI*2); ctx.stroke();
+    ctx.font = '26px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (this.flashTimer > 0) ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeText(this.emoji, this.x, this.y);
+    ctx.fillText(this.emoji, this.x, this.y);
+    ctx.globalAlpha = 1;
+    const bw = 26, bh = 5;
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(this.x - bw/2, this.y - 22, bw, bh);
+    const ratio = Math.max(0, this.hp / this.maxHp);
+    ctx.fillStyle = ratio > 0.5 ? '#51cf66' : ratio > 0.25 ? '#fcc419' : '#ff6b6b';
+    ctx.fillRect(this.x - bw/2, this.y - 22, bw * ratio, bh);
+    if ((this.stunTimer || 0) > 0) {
+      ctx.font = 'bold 13px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('💫', this.x, this.y - 36);
+    }
+    ctx.restore();
+  }
+}
+
+// ==================== 援军 🗡️ 月刃突击队（精灵刺杀小队·背刺机制） ====================
+class Reinforce {
+  constructor(x, y, deployX, deployY) {
+    this.x = x; this.y = y;
+    this.deployX = deployX; this.deployY = deployY;
+    this.maxHp = 90; this.hp = 90;
+    this.damage = [20, 26];
+    this.armor = 0.15;
+    this.speed = 170;   // 全场最快（兵营士兵144）
+    this.attackSpeed = 0.8;
+    this.huntRange = 5 * CELL;
+    this.attackTimer = 0;
+    this.lifeTime = 10;
+    this.emoji = '🗡️';
+    this.flashTimer = 0;
+    this.state = 'idle';
+    this.combatTimer = 0;
+    this.target = null;
+    this.retargetTimer = 0;
+  }
+  releaseTarget() {
+    if (this.target && this.target.blocker === this) { this.target.blocked = false; this.target.blocker = null; }
+    this.target = null;
+  }
+  // 背刺：目标正被其他单位拦截时伤害×1.6（与兵营/英雄拦截体系连携）
+  strike(target) {
+    let dmg = randRange(this.damage[0], this.damage[1]) * (this.dmgBuffFactor || 1);
+    let backstab = false;
+    if (target.blocked && target.blocker && target.blocker !== this) { dmg *= 1.6; backstab = true; }
+    target.takeDamage(dmg, 'physical', this);
+    if (backstab) game.addDamageText(target.x, target.y - 36, '🗡️背刺!', 'true');
+  }
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return true;
+    if ((this.stunTimer || 0) > 0) { this.stunTimer -= dt; this.releaseTarget(); return true; }
+    // 菌丝黏液：移速-30%
+    this.spdMul = 1;
+    if (game && game.slimes) {
+      for (let sl of game.slimes) {
+        if (distXY(this.x, this.y, sl.x, sl.y) <= CELL) { this.spdMul = 0.7; break; }
+      }
+    }
+    if (this.combatTimer > 0) this.combatTimer -= dt;
+    this.lifeTime -= dt;
+    if (this.lifeTime <= 0) { this.releaseTarget(); return false; }
+    if (this.hp <= 0) { this.releaseTarget(); return false; }
+    this.flashTimer = Math.max(0, this.flashTimer - dt);
+    this.attackTimer -= dt;
+    if (this.target && (!this.target.alive || this.target.hp <= 0)) this.releaseTarget();
+    // 均分重索敌
+    this.retargetTimer -= dt;
+    if (this.retargetTimer <= 0) {
+      this.retargetTimer = 0.3;
+      const nt = this.findTarget();
+      if (nt && nt !== this.target) {
+        const cur = this.target ? game.reinforces.filter(r => r !== this && r.target === this.target && r.hp > 0).length : 999;
+        if (game.reinforces.filter(r => r !== this && r.target === nt && r.hp > 0).length < cur - 0.5) {
+          this.releaseTarget();
+          this.target = nt;
+        }
+      }
+    }
+    if (!this.target) this.target = this.findTarget();
+    if (this.target) {
+      const d = distXY(this.x, this.y, this.target.x, this.target.y);
+      if (d <= CELL) {
+        this.state = 'fighting';
+        this.combatTimer = 3;
+        if (!this.target.blocked) { this.target.blocked = true; this.target.blocker = this; }
+        this.attackTimer -= 0; // attackTimer已在上方递减
+        if (this.attackTimer <= 0) {
+          this.attackTimer = this.attackSpeed;
+          this.strike(this.target);
+        }
+      } else {
+        this.state = 'charging';
+        if (this.target.blocker === this) { this.target.blocked = false; this.target.blocker = null; }
+        this.moveTo(this.target.x, this.target.y, dt);
+      }
+    } else {
+      const d = distXY(this.x, this.y, this.deployX, this.deployY);
+      if (d > 15) { this.state = 'moving'; this.moveTo(this.deployX, this.deployY, dt); }
+      else {
+        this.state = 'idle';
+        if (this.combatTimer <= 0) this.hp = Math.min(this.maxHp, this.hp + 40 * dt);
+      }
+    }
+    return true;
+  }
+  findTarget() {
+    let best = null, bd = this.huntRange;
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0 || e.isFlying) continue;   // 对空规则⑥：月刃纯近战对飞行完全无效
+      const d = distXY(this.x, this.y, e.x, e.y);
+      if (d <= bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  moveTo(tx, ty, dt) {
+    // BFS寻路：绕开水域/障碍/塔位
+    const dg = pixelToGrid(tx, ty);
+    const dKey = dg.r + ',' + dg.c;
+    if (!this.uPath || this.uPathKey !== dKey || this.uPathIdx >= this.uPath.length) {
+      this.uPath = findUnitPath(this.x, this.y, tx, ty);
+      this.uPathKey = dKey;
+      this.uPathIdx = 0;
+    }
+    if (!this.uPath || !this.uPath.length) return;
+    let wp = this.uPath[this.uPathIdx];
+    let d = distXY(this.x, this.y, wp.x, wp.y);
+    if (d < 6) {
+      this.uPathIdx++;
+      if (this.uPathIdx >= this.uPath.length) return;
+      wp = this.uPath[this.uPathIdx];
+      d = distXY(this.x, this.y, wp.x, wp.y);
+      if (d < 0.001) return;
+    }
+    const move = this.speed * (this.spdMul || 1) * dt;
+    this.x += ((wp.x - this.x)/d) * Math.min(move, d);
+    this.y += ((wp.y - this.y)/d) * Math.min(move, d);
+  }
+  takeDamage(dmg, type, source) {
+    this.combatTimer = 3.0;
+    let actual = dmg;
+    if (type === 'physical') actual *= (1 - this.armor);
+    this.hp -= actual;
+    this.flashTimer = 0.1;
+    game.addDamageText(this.x, this.y - 20, Math.floor(actual), type);
+  }
+  draw(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(25,45,35,0.8)';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 15, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(200,216,255,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(this.x, this.y, 15, 0, Math.PI*2); ctx.stroke();
+    ctx.font = '24px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (this.flashTimer > 0) ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2;
+    ctx.strokeText(this.emoji, this.x, this.y);
+    ctx.fillText(this.emoji, this.x, this.y);
+    ctx.globalAlpha = 1;
+    const bw = 24, bh = 4;
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(this.x - bw/2, this.y - 20, bw, bh);
+    const ratio = Math.max(0, this.hp / this.maxHp);
+    ctx.fillStyle = ratio > 0.5 ? '#51cf66' : ratio > 0.25 ? '#fcc419' : '#ff6b6b';
+    ctx.fillRect(this.x - bw/2, this.y - 20, bw * ratio, bh);
+    ctx.font = '10px sans-serif';
+    ctx.fillStyle = '#c8d8ff';
+    ctx.fillText(Math.ceil(this.lifeTime) + 's', this.x, this.y + 20);
+    ctx.restore();
+  }
+}
+
+// ==================== 投射物 ====================
+class ArrowProjectile {
+  constructor(towerOrUnit, target, damage) {
+    this.target = target; this.damage = damage;
+    this.x = towerOrUnit.x; this.y = towerOrUnit.y;
+    this.speed = 520;
+    this.alive = true;
+    this.fromTower = towerOrUnit.cfg ? towerOrUnit : null;
+  }
+  update(dt) {
+    if (!this.alive) return;
+    if (!this.target || !this.target.alive || this.target.hp <= 0) { this.alive = false; return; }
+    const dx = this.target.x - this.x, dy = this.target.y - this.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 12) { this.hit(); return; }
+    const move = this.speed * dt;
+    this.x += (dx/d) * move; this.y += (dy/d) * move;
+  }
+  hit() {
+    this.alive = false;
+    if (!this.target || !this.target.alive) return;
+    this.target.takeDamage(this.damage, 'physical', this.fromTower);
+    if (this.fromTower && this.fromTower.type === 'moonbow' && this.fromTower.hasSkill('月痕')) {
+      const lv = this.fromTower.getSkillLevel('月痕');
+      const mul = lv === 1 ? 0.12 : lv === 2 ? 0.18 : 0.25;
+      this.target.moonMarkTimer = 3;
+      this.target.moonMarkMul = Math.max(this.target.moonMarkMul || 0, mul);
+    }
+  }
+  draw(ctx) {
+    if (!this.alive) return;
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    if (this.target) {
+      const ang = Math.atan2(this.target.y - this.y, this.target.x - this.x);
+      ctx.rotate(ang);
+    }
+    ctx.fillStyle = '#e8f5e9';
+    ctx.fillRect(-7, -1.5, 14, 3);
+    ctx.fillStyle = '#a9e8b8';
+    ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(3, -3); ctx.lineTo(3, 3); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+}
+
+class OrbProjectile {
+  constructor(tower, target, damage) {
+    this.tower = tower;
+    this.target = target; this.damage = damage;
+    this.x = tower.x; this.y = tower.y;
+    this.speed = 380;
+    this.alive = true;
+  }
+  update(dt) {
+    if (!this.alive) return;
+    if (!this.target || !this.target.alive || this.target.hp <= 0) { this.alive = false; return; }
+    const dx = this.target.x - this.x, dy = this.target.y - this.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 12) { this.hit(); return; }
+    const move = this.speed * dt;
+    this.x += (dx/d) * move; this.y += (dy/d) * move;
+  }
+  hit() {
+    this.alive = false;
+    if (!this.target || !this.target.alive) return;
+    this.target.takeDamage(this.damage, 'magic', this.tower);
+    // 技能一【回响炸裂】
+    if (this.tower.hasSkill && this.tower.hasSkill('回响炸裂')) {
+      const lv = this.tower.getSkillLevel('回响炸裂');
+      const pct = lv === 1 ? 0.30 : 0.45;
+      for (let e of game.enemies) {
+        if (e === this.target || !e.alive || e.hp <= 0) continue;
+        if (distXY(e.x, e.y, this.target.x, this.target.y) <= CELL * 0.6) {
+          e.takeDamage(Math.floor(this.damage * pct), 'magic', this.tower);
+        }
+      }
+      game.addEffect('flash', this.target.x, this.target.y, 22);
+    }
+    // 技能二【引力法核】
+    if (this.tower.hasSkill && this.tower.hasSkill('引力法核')) {
+      const lv = this.tower.getSkillLevel('引力法核');
+      const slow = lv === 1 ? 0.15 : 0.22;
+      this.target.slowFactor = Math.min(this.target.slowFactor, 1 - slow);
+      this.target.slowTimer = Math.max(this.target.slowTimer, 1);
+    }
+  }
+  draw(ctx) {
+    if (!this.alive) return;
+    ctx.save();
+    ctx.shadowColor = '#c8a2ff'; ctx.shadowBlur = 8;
+    ctx.fillStyle = '#c8a2ff';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 4.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 1.8, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+}
+
+class BoulderProjectile {
+  constructor(tower, tx, ty, damage, heavy) {
+    this.tower = tower;
+    this.tx = tx; this.ty = ty;
+    this.damage = damage;
+    this.heavy = heavy;
+    this.x = tower.x; this.y = tower.y;
+    this.totalD = distXY(tower.x, tower.y, tx, ty);
+    this.flightTime = Math.max(0.35, this.totalD / 340);
+    this.t = 0;
+    this.alive = true;
+  }
+  update(dt) {
+    if (!this.alive) return;
+    this.t += dt;
+    if (this.t >= this.flightTime) {
+      this.alive = false;
+      this.tower.landBoulder(this.tx, this.ty, this.damage, this.heavy);
+    }
+  }
+  draw(ctx) {
+    if (!this.alive) return;
+    const k = Math.min(1, this.t / this.flightTime);
+    const x = this.x + (this.tx - this.x) * k;
+    const y = this.y + (this.ty - this.y) * k;
+    const arcH = Math.sin(Math.PI * k) * this.totalD * 0.35;
+    // 落点影
+    ctx.fillStyle = `rgba(0,0,0,${0.15 + k * 0.25})`;
+    ctx.beginPath(); ctx.ellipse(this.tx, this.ty + 6, 10 + k * 6, 4, 0, 0, Math.PI*2); ctx.fill();
+    ctx.font = `${this.heavy ? 34 : 24}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🪨', x, y - arcH);
+  }
+}
+
+// 滚石（技能一）：沿路径碾压的特殊实体
+class Roller {
+  constructor(x, y, damage, mult, pathArr, tower) {
+    this.dmg = damage * mult;
+    this.tower = tower;
+    // 找最近路径点（限定单一路径数组，避免A/B拼接跳段），从此向前滚
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < pathArr.length; i++) {
+      const d = distXY(x, y, pathArr[i].x, pathArr[i].y);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    this.pathArr = pathArr;
+    this.pathIndex = bi;
+    this.x = x; this.y = y;
+    this.speed = 3.2 * CELL;
+    this.hits = new Set();
+    this.alive = true;
+    this.roll = 0;
+  }
+  update(dt) {
+    if (!this.alive) return;
+    if (this.pathIndex >= this.pathArr.length - 1) { this.alive = false; return; }
+    const target = this.pathArr[this.pathIndex + 1];
+    const dx = target.x - this.x, dy = target.y - this.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 6) { this.pathIndex++; return; }
+    const move = this.speed * dt;
+    this.x += (dx/d) * Math.min(move, d);
+    this.y += (dy/d) * Math.min(move, d);
+    this.roll += dt * 10;
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0 || this.hits.has(e) || e.isFlying) continue;   // 对空规则⑦：滚石地面系
+      if (distXY(this.x, this.y, e.x, e.y) <= 40) {
+        this.hits.add(e);
+        e.takeDamage(this.dmg, 'physical', this.tower);
+        if (!e.isBoss && e.pathIndex > 0) {
+          e.pathIndex--;
+          const pt = e.pathPoints[Math.max(0, e.pathIndex)];
+          e.x = pt.x; e.y = pt.y;
+          game.addDamageText(e.x, e.y - 30, '🪨击退!', 'shield');
+        }
+      }
+    }
+  }
+  draw(ctx) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.roll);
+    ctx.font = '38px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🪨', 0, 0);
+    ctx.restore();
+  }
+}
+
+// ==================== 防御塔体系（第2部初代四塔） ====================
+const TOWER_CFG = {
+  moonbow: {
+    name: '月弓塔', emoji: '🏹', cost: 90, projSpeed: 520,
+    range: [3, 3.2, 3.4, 3.6],
+    damage: [[7,10],[7,10],[8,11],[9,13]],
+    attackSpeed: [0.9, 0.85, 0.75, 0.65],
+    damageType: 'physical', targetType: 'single',
+    upgradeCost: [140, 220, 280],
+    skills: [
+      {name:'连珠箭', cost:250, maxLevel:2, desc:'每第6次齐射追加一轮齐射；Lv.2缩至每第4次'},
+      {name:'月痕', cost:300, maxLevel:3, desc:'箭矢附加月痕3秒：受伤+12%/18%/25%'}
+    ]
+  },
+  barracks: {
+    name: '精灵兵营', emoji: '🛡️', cost: 110,
+    range: [2, 2, 2.5, 2.5],
+    soldierHp: [95, 135, 190, 260],
+    soldierDamage: [[6,9],[9,14],[13,19],[17,25]],
+    soldierRanged: [null, [6,9], [8,12], [10,15]],
+    soldierArmor: [0.10, 0.15, 0.20, 0.25],
+    attackSpeed: 1,
+    damageType: 'physical',
+    upgradeCost: [150, 220, 280],
+    skills: [
+      {name:'风行步', cost:260, maxLevel:2, desc:'移速+25%；近战20%/30%概率完全闪避'},
+      {name:'月泉祝福', cost:280, maxLevel:2, desc:'脱战回血+6/秒；血量<30%获3秒40%减伤（冷却12秒）'}
+    ]
+  },
+  arcane: {
+    name: '秘法塔', emoji: '💫', cost: 120, projSpeed: 380,
+    range: [2.2, 2.6, 3.0, 3.5],
+    orbs: [2, 2, 3, 3],
+    damage: [[11,17],[16,24],[16,24],[22,32]],
+    attackSpeed: [1.4, 1.35, 1.3, 1.2],
+    damageType: 'magic', targetType: 'multi',
+    upgradeCost: [180, 250, 300],
+    skills: [
+      {name:'回响炸裂', cost:280, maxLevel:2, desc:'命中爆炸：周围0.6格溅射主伤害30%/45%'},
+      {name:'引力法核', cost:300, maxLevel:2, desc:'每颗命中使敌人移速-15%/-22%（持续1秒）'}
+    ]
+  },
+  boulder: {
+    name: '投石塔', emoji: '🪨', cost: 110, projSpeed: 340,
+    range: [2.2, 2.6, 3.0, 3.4],
+    damage: [[14,20],[34,46],[60,82],[92,118]],
+    attackSpeed: [2.6, 2.5, 2.4, 2.3],
+    damageType: 'physical', targetType: 'aoe',
+    splashRadius: [1.2, 1.3, 1.4, 1.5],
+    upgradeCost: [200, 280, 360],
+    skills: [
+      {name:'滚石', cost:300, maxLevel:2, desc:'每第6次掷出巨滚石：按本次攻击伤害的1.5倍/2倍沿路径碾压，并击退1格'},
+      {name:'碎石破甲', cost:280, maxLevel:2, desc:'溅射+0.3格；命中敌人护甲-15%/-25%，持续3秒'}
+    ]
+  },
+  laurel: {
+    name: '月桂圣坛', emoji: '⚜️', cost: 130,
+    range: [2.0, 2.5, 3.0, 3.5],
+    damage: [[0,0],[0,0],[0,0],[0,0]],
+    attackSpeed: [1, 1, 1, 1],
+    damageType: 'none', targetType: 'aura',
+    upgradeCost: [180, 260, 320],
+    skills: [
+      {name:'荆棘领域', cost:280, maxLevel:2, desc:'光环内敌人移速-20%/-30%（减速领域）'},
+      {name:'战旗激励', cost:300, maxLevel:2, desc:'光环内士兵/艾利丹/月刃伤害+20%/+30%'}
+    ]
+  }
+};
+
+class Tower {
+  constructor(type, gridR, gridC) {
+    this.type = type;
+    this.cfg = TOWER_CFG[type];
+    this.gridR = gridR;
+    this.gridC = gridC;
+    const pos = gridToPixel(gridR, gridC);
+    this.x = pos.x;
+    this.y = pos.y;
+    this.level = 1;
+    this.skills = {};
+    this.totalCost = this.cfg.cost;
+    this.attackTimer = 0;
+    this.attackCount = 0;
+    this.deployX = this.x;
+    this.deployY = this.y;
+  }
+  getRangePx() { return this.cfg.range[this.level - 1] * CELL; }
+  getDamage() { const d = this.cfg.damage[this.level - 1]; return randRange(d[0], d[1]); }
+  getAttackSpeed() { return this.cfg.attackSpeed[this.level - 1]; }
+  upgrade() {
+    if (this.level >= 4) return false;
+    const cost = this.cfg.upgradeCost[this.level - 1];
+    if (game.money < cost) return false;
+    game.money -= cost;
+    this.totalCost += cost;
+    this.level++;
+    // 一代机制：升级=新训练一批精灵战士替代旧兵（旧兵退役，新兵从兵营重新集结出发）
+    if (this.type === 'barracks' && this.soldiers) {
+      this.soldiers.forEach(s => { s.releaseTarget(); s.barracks = null; s.hp = 0; s.state = 'respawning'; });
+      this.soldiers = [];
+      for (let i = 0; i < 3; i++) {
+        const s = new ElfSoldier(this, i);
+        s.x = this.x; s.y = this.y;
+        s.setDeploy(this.deployX + (i-1)*12, this.deployY + (i-1)*8);
+        this.soldiers.push(s);
+      }
+      game.showToast('🛡️ 兵营升级！新一批精灵战士已集结完毕！');
+    }
+    if (typeof game !== 'undefined' && game) game.onTutorialEvent('upgraded', this);
+    return true;
+  }
+  sell() {
+    if (this.type === 'barracks' && this.soldiers) {
+      this.soldiers.forEach(s => { s.releaseTarget(); s.barracks = null; });
+      this.soldiers = [];
+    }
+    game.money += Math.floor(this.totalCost * 0.5);
+    const idx = game.towers.indexOf(this);
+    if (idx >= 0) game.towers.splice(idx, 1);
+  }
+  canBuySkill(idx) {
+    const s = this.cfg.skills[idx];
+    const cur = this.skills[s.name] || 0;
+    if (cur >= s.maxLevel) return false;
+    if (this.level < 4) return false;
+    if (game.money < s.cost) return false;
+    return true;
+  }
+  buySkill(idx) {
+    const s = this.cfg.skills[idx];
+    if (!this.canBuySkill(idx)) return false;
+    game.money -= s.cost;
+    this.totalCost += s.cost;
+    this.skills[s.name] = (this.skills[s.name] || 0) + 1;
+    return true;
+  }
+  hasSkill(name) { return (this.skills[name] || 0) > 0; }
+  getSkillLevel(name) { return this.skills[name] || 0; }
+  findTarget() {
+    const range = this.getRangePx();
+    let best = null, bd = Infinity;
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0 || e.isFlying) continue;
+      const d = distXY(this.x, this.y, e.x, e.y);
+      if (d <= range && d < bd) { best = e; bd = d; }
+    }
+    return best;
+  }
+  findTargetsInRange() {
+    const range = this.getRangePx();
+    let targets = [];
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0) continue;
+      const d = distXY(this.x, this.y, e.x, e.y);
+      if (d <= range) targets.push(e);
+    }
+    targets.sort((a, b) => b.pathIndex - a.pathIndex);
+    return targets;
+  }
+  update(dt) {}
+  draw(ctx) {
+    ctx.fillStyle = 'rgba(22,42,32,0.85)';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 26, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,233,154,0.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(this.x, this.y, 26, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath(); ctx.arc(this.x, this.y + 14, 22, 0, Math.PI*2); ctx.fill();
+    const fontSize = 32 + this.level * 4;
+    ctx.font = fontSize + 'px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(this.cfg.emoji, this.x, this.y);
+    ctx.fillText(this.cfg.emoji, this.x, this.y);
+    // 月弓塔：头顶弓手人数指示
+    if (this.type === 'moonbow') {
+      ctx.font = '11px serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < this.level; i++) ctx.fillText('🧝‍♀️', this.x - (this.level-1)*7 + i*14, this.y - 34);
+    }
+    if (this.level > 1) {
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#ffd43b';
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.lineWidth = 2;
+      ctx.strokeText('★'.repeat(this.level), this.x, this.y + 28);
+      ctx.fillText('★'.repeat(this.level), this.x, this.y + 28);
+    }
+  }
+  drawRange(ctx) {
+    const range = this.getRangePx();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.arc(this.x, this.y, range, 0, Math.PI*2);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// 🏹 月弓塔：人数=箭数，智能分索
+class MoonBowTower extends Tower {
+  constructor(r, c) {
+    super('moonbow', r, c);
+    this.volleyCount = 0;
+    this.extraVolleyTimer = -1;
+  }
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return;
+    if (this.extraVolleyTimer >= 0) {
+      this.extraVolleyTimer -= dt * (this.hasteFactor || 1);
+      if (this.extraVolleyTimer <= 0) { this.extraVolleyTimer = -1; this.fireVolley(); }
+    }
+    this.attackTimer -= dt * (this.hasteFactor || 1);
+    if (this.attackTimer <= 0) {
+      const fired = this.fireVolley();
+      if (fired) {
+        this.attackTimer = this.getAttackSpeed();
+        this.volleyCount++;
+        if (this.hasSkill('连珠箭')) {
+          const lv = this.getSkillLevel('连珠箭');
+          const threshold = lv === 1 ? 6 : 4;
+          if (this.volleyCount >= threshold) {
+            this.volleyCount = 0;
+            this.extraVolleyTimer = 0.3;
+          }
+        }
+      } else {
+        this.attackTimer = 0.1;
+      }
+    }
+  }
+  fireVolley() {
+    const range = this.getRangePx();
+    const lv = this.level - 1;
+    const dmg = this.cfg.damage[lv];
+    // 智能分索：按路径进度优先，尽量分配不同目标
+    let targets = [];
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0) continue;
+      if (distXY(this.x, this.y, e.x, e.y) <= range) targets.push(e);
+    }
+    if (targets.length === 0) return false;
+    targets.sort((a, b) => b.pathIndex - a.pathIndex);
+    const n = this.level;
+    for (let i = 0; i < n; i++) {
+      const t = targets[i % targets.length];
+      game.projectiles.push(new ArrowProjectile(this, t, randRange(dmg[0], dmg[1])));
+    }
+    return true;
+  }
+}
+
+// 🛡️ 精灵兵营
+class Barracks extends Tower {
+  getDamage() { return [0, 0]; }
+  getAttackSpeed() { return this.cfg.attackSpeed || 1; }
+  constructor(r, c) {
+    super('barracks', r, c);
+    this.soldiers = [];
+    const nearestPath = this.findNearestPathPoint();
+    this.deployX = nearestPath.x;
+    this.deployY = nearestPath.y;
+    for (let i = 0; i < 3; i++) {
+      const s = new ElfSoldier(this, i);
+      s.x = this.x; s.y = this.y;
+      s.setDeploy(this.deployX + (i-1)*12, this.deployY + (i-1)*8);
+      this.soldiers.push(s);
+    }
+  }
+  findNearestPathPoint() {
+    let best = ALL_PATH_POINTS[0];
+    let bd = Infinity;
+    for (let p of ALL_PATH_POINTS) {
+      const d = distXY(this.x, this.y, p.x, p.y);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+  update(dt) {
+    this.soldiers.forEach(s => {
+      try { s.update(dt); } catch (err) { s.die(); }
+    });
+    const allDead = this.soldiers.every(s => s.state === 'respawning');
+    if (allDead && this.soldiers.length > 0) {
+      const maxTimer = Math.max(...this.soldiers.map(s => s.respawnTimer));
+      this.soldiers.forEach(s => { s.respawnTimer = maxTimer; });
+    }
+  }
+  setDeploy(x, y) {
+    this.deployX = x; this.deployY = y;
+    this.soldiers.forEach((s, i) => {
+      s.setDeploy(x + (i-1)*12, y + (i-1)*8);
+    });
+  }
+  draw(ctx) {
+    super.draw(ctx);
+    this.soldiers.forEach(s => s.draw(ctx));
+  }
+  drawRange(ctx) {
+    super.drawRange(ctx);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,200,100,0.3)';
+    ctx.strokeStyle = 'rgba(255,200,100,0.6)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath(); ctx.arc(this.deployX, this.deployY, 14, 0, Math.PI*2);
+    ctx.fill(); ctx.stroke();
+    ctx.font = '16px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('⛳', this.deployX, this.deployY);
+    ctx.restore();
+  }
+}
+
+// 💫 秘法塔：2~3法球分索，单目标衰减
+class ArcaneTower extends Tower {
+  constructor(r, c) {
+    super('arcane', r, c);
+    this.chargeFx = 0;
+  }
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return;
+    if (this.chargeFx > 0) this.chargeFx = Math.max(0, this.chargeFx - dt);
+    this.attackTimer -= dt * (this.hasteFactor || 1);
+    if (this.attackTimer <= 0) {
+      const fired = this.castOrbs();
+      if (fired) { this.attackTimer = this.getAttackSpeed(); this.chargeFx = 0.3; }
+      else this.attackTimer = 0.1;
+    }
+  }
+  castOrbs() {
+    const range = this.getRangePx();
+    const lv = this.level - 1;
+    const dmg = this.cfg.damage[lv];
+    const orbCount = this.cfg.orbs[lv];
+    let targets = [];
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0) continue;
+      if (distXY(this.x, this.y, e.x, e.y) <= range) targets.push(e);
+    }
+    if (targets.length === 0) return false;
+    targets.sort((a, b) => b.pathIndex - a.pathIndex);
+    // 分索：尽量不同目标；不够时第2颗起伤害-30%
+    for (let i = 0; i < orbCount; i++) {
+      const t = targets[i % targets.length];
+      const mul = i < targets.length ? 1 : 0.7;
+      game.projectiles.push(new OrbProjectile(this, t, randRange(dmg[0], dmg[1]) * mul));
+    }
+    return true;
+  }
+  draw(ctx) {
+    super.draw(ctx);
+    if (this.chargeFx > 0) {
+      ctx.save();
+      ctx.globalAlpha = this.chargeFx * 2;
+      ctx.strokeStyle = '#c8a2ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(this.x, this.y, 30 + (0.3 - this.chargeFx) * 30, 0, Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+// 🪨 投石塔：抛物巨石+溅射+减速
+class BoulderTower extends Tower {
+  constructor(r, c) {
+    super('boulder', r, c);
+    this.attackCount = 0;
+  }
+  getSplash() {
+    let s = this.cfg.splashRadius[this.level - 1];
+    if (this.hasSkill('碎石破甲')) s += 0.3;
+    return s * CELL;
+  }
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return;
+    this.attackTimer -= dt * (this.hasteFactor || 1);
+    if (this.attackTimer <= 0) {
+      const target = this.findTarget();
+      if (target) {
+        this.attackTimer = this.getAttackSpeed();
+        this.attackCount++;
+        let heavy = false;
+        if (this.hasSkill('滚石') && this.attackCount >= 6) {
+          this.attackCount = 0;
+          heavy = true;
+        }
+        game.projectiles.push(new BoulderProjectile(this, target.x, target.y, this.getDamage(), heavy));
+      } else {
+        this.attackTimer = 0.1;
+      }
+    }
+  }
+  landBoulder(x, y, damage, heavy) {
+    const splash = this.getSplash();
+    game.addEffect('explosion', x, y, splash * 0.6);
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0) continue;
+      if (distXY(x, y, e.x, e.y) <= splash) {
+        e.takeDamage(damage, 'physical', this);
+        // 碎石绊脚：20%减速1.5秒
+        e.slowFactor = Math.min(e.slowFactor, 0.8);
+        e.slowTimer = Math.max(e.slowTimer, 1.5);
+        // 技能二【碎石破甲】
+        if (this.hasSkill('碎石破甲') && e.alive && e.hp > 0) {
+          const lv = this.getSkillLevel('碎石破甲');
+          e.shredMul = lv === 1 ? 0.15 : 0.25;
+          e.shredTimer = 3;
+        }
+      }
+    }
+    if (heavy) {
+      const lv = this.getSkillLevel('滚石');
+      // 滚石沿最近出怪口路径碾压
+      let bArr = PATH_POINTS_A, bd2 = Infinity;
+      for (const arr of ALL_PATH_LISTS) {
+        for (const p of arr) {
+          const d = distXY(x, y, p.x, p.y);
+          if (d < bd2) { bd2 = d; bArr = arr; }
+        }
+      }
+      game.rollers.push(new Roller(x, y, damage, lv === 1 ? 1.5 : 2, bArr, this));
+      game.screenShake = Math.max(game.screenShake, 0.4);
+    }
+  }
+}
+
+// ⚜️ 月桂圣坛：光环辅助塔（自身不攻击；攻速多座取最高，技能各算各的）
+class LaurelTower extends Tower {
+  constructor(r, c) {
+    super('laurel', r, c);
+    this.pulse = Math.random() * 6;
+  }
+  getDamage() { return 0; }
+  getAttackSpeed() { return 1; }
+  getAuraBonus() { return [0.12, 0.16, 0.20, 0.25][this.level - 1]; }
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return;
+    this.pulse += dt;
+  }
+  applyAura() {
+    const range = this.getRangePx();
+    const bonus = this.getAuraBonus();
+    // 攻速光环：范围内所有防御塔（多座圣坛取最高值，不叠加）
+    for (let t of game.towers) {
+      if (t === this) continue;
+      if (distXY(this.x, this.y, t.x, t.y) <= range + 1) {
+        t.hasteFactor = Math.max(t.hasteFactor || 1, 1 + bonus);
+      }
+    }
+    // 技能一【荆棘领域】：光环内敌人减速（地面系）
+    if (this.hasSkill('荆棘领域')) {
+      const lv = this.getSkillLevel('荆棘领域');
+      const slow = lv === 1 ? 0.20 : 0.30;
+      for (let e of game.enemies) {
+        if (!e.alive || e.hp <= 0 || e.isFlying) continue;
+        if (distXY(this.x, this.y, e.x, e.y) <= range) {
+          e.slowFactor = Math.min(e.slowFactor, 1 - slow);
+          e.slowTimer = Math.max(e.slowTimer, 0.25);
+        }
+      }
+    }
+    // 技能二【战旗激励】：光环内我方地面单位增伤
+    if (this.hasSkill('战旗激励')) {
+      const lv = this.getSkillLevel('战旗激励');
+      const buff = lv === 1 ? 0.20 : 0.30;
+      for (let u of getAllUnits()) {
+        if (!u || u.hp <= 0 || u.state === 'respawning') continue;
+        if (distXY(this.x, this.y, u.x, u.y) <= range) {
+          u.dmgBuffFactor = Math.max(u.dmgBuffFactor || 1, 1 + buff);
+        }
+      }
+    }
+  }
+  draw(ctx) {
+    // 常驻淡金光环（方便聚阵布防）
+    ctx.save();
+    ctx.globalAlpha = 0.06 + Math.sin(this.pulse * 2) * 0.015;
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath(); ctx.arc(this.x, this.y, this.getRangePx(), 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+    super.draw(ctx);
+    ctx.font = '18px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('⚜️', this.x + 19, this.y - 19);
+  }
+}
+
+// ==================== 英雄：艾利丹 🧝‍♂️（银弦游侠） ====================
+const HERO_EXP_TABLE = [0, 100, 200, 300, 650, 800, 1000, 1200, 1400, 1600, 2000];
+
+class Hero {
+  constructor() {
+    this.level = 1;
+    this.exp = 0;
+    this.expToNext = HERO_EXP_TABLE[1];
+    this.maxHpBase = 370;
+    this.hp = 370;
+    this.armor = 0.25;
+    this.state = 'idle';
+    // 出生点：基地门前的最后路径格(5,17)
+    const birthPt = gridToPixel(5, 17);
+    this.x = birthPt.x; this.y = birthPt.y;
+    this.speed = 1.8 * CELL;   // 移速不随升级成长
+    this.damageBase = [20, 30];
+    this.rangedRange = 4 * CELL;
+    this.meleeRange = 1 * CELL;
+    this.emoji = '🧝‍♂️';
+    this.flashTimer = 0;
+    this.selected = false;
+    this.deathPos = { x: this.x, y: this.y };
+    this.respawnTimer = 0;
+    this.outOfCombatTimer = 0;
+    this.inCombat = false;
+    this.target = null;
+    this.targetX = this.x; this.targetY = this.y;
+    this.moving = false;
+    this.attackTimer = 0;
+    // 被动①连珠箭雨：每18秒连射5箭（升级减间隔/加箭数）
+    this.burstTimer = 8;
+    this.burstQueue = 0;
+    this.burstTick = 0;
+    // 被动④荆棘之路：每20秒前方生3格荆棘
+    this.thornTimer = 12;
+    // 主动技月光之怒
+    this.moonCd = 0;
+    this.moonCdMax = 75;
+  }
+  getScale() { return 1 + (this.level - 1) * 0.1; }
+  getMaxHp() { return Math.floor(this.maxHpBase * this.getScale()); }
+  getDamage() {
+    const s = this.getScale();
+    return [Math.floor(this.damageBase[0] * s), Math.floor(this.damageBase[1] * s)];
+  }
+  gainExp(amount) {
+    if (this.level >= 11 || amount <= 0) return;
+    this.exp += amount;
+    while (this.level < 11 && this.exp >= this.expToNext) {
+      this.exp -= this.expToNext;
+      this.levelUp();
+    }
+  }
+  levelUp() {
+    if (this.level >= 11) return;
+    this.level++;
+    const oldMax = this.getMaxHp();
+    const newMax = Math.floor(this.maxHpBase * this.getScale());
+    this.hp += (newMax - oldMax);
+    if (this.level <= 10) this.expToNext = HERO_EXP_TABLE[this.level];
+    else this.expToNext = 999999;
+    game.addDamageText(this.x, this.y - 35, 'LEVEL UP!', 'shield');
+    game.showToast(`艾利丹升到 ${this.level} 级!`);
+  }
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return;
+    if (this.moonCd > 0) this.moonCd -= dt;
+    // 菌丝黏液：移速-30%
+    this.spdMul = 1;
+    if (game && game.slimes) {
+      for (let sl of game.slimes) {
+        if (distXY(this.x, this.y, sl.x, sl.y) <= CELL) { this.spdMul = 0.7; break; }
+      }
+    }
+    if (this.state === 'dead') {
+      this.respawnTimer -= dt;
+      if (this.respawnTimer <= 0) this.respawn();
+      return;
+    }
+    if (this.hp <= 0) { this.die(); return; }
+    this.flashTimer = Math.max(0, this.flashTimer - dt);
+    if (this.inCombat) {
+      this.outOfCombatTimer -= dt;
+      if (this.outOfCombatTimer <= 0) this.inCombat = false;
+    } else {
+      this.hp = Math.min(this.getMaxHp(), this.hp + this.getMaxHp() * 0.08 * dt);
+    }
+    if (this.moving) {
+      // 沿BFS路径绕行水域/障碍
+      if (!this.path || this.pathIdx >= this.path.length) {
+        this.moving = false; this.state = 'idle';
+        this.x = this.targetX; this.y = this.targetY;
+      } else {
+        const wp = this.path[this.pathIdx];
+        const d = distXY(this.x, this.y, wp.x, wp.y);
+        if (d < 6) {
+          this.pathIdx++;
+          if (this.pathIdx >= this.path.length) {
+            this.moving = false; this.state = 'idle';
+            this.x = this.targetX; this.y = this.targetY;
+          }
+        } else {
+          const move = this.speed * (this.spdMul || 1) * dt;
+          this.x += ((wp.x - this.x)/d) * Math.min(move, d);
+          this.y += ((wp.y - this.y)/d) * Math.min(move, d);
+          this.state = 'moving';
+        }
+      }
+    }
+    this.combatUpdate(dt);
+    this.updatePassives(dt);
+  }
+  combatUpdate(dt) {
+    this.attackTimer -= dt;
+    // 索敌：近战圈1格 > 远程圈4格
+    let melee = null, md = this.meleeRange;
+    let ranged = null, rd = this.rangedRange;
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0) continue;
+      const d = distXY(this.x, this.y, e.x, e.y);
+      if (!e.isFlying && d <= md) { melee = e; md = d; }   // 对空规则⑤：近战不可拦截飞行
+      if (d <= rd) { ranged = e; rd = d; }                 // 4格弓箭可对空
+    }
+    const target = melee || ranged;
+    if (this.target && (!this.target.alive || this.target.hp <= 0)) {
+      if (this.target.blocker === this) { this.target.blocked = false; this.target.blocker = null; }
+      this.target = null;
+    }
+    if (target && target.alive && target.hp > 0) {
+      // 一代机制：切换目标时释放旧目标的拦截标记（一人只能拦截一个敌人）
+      if (this.target && this.target !== target && this.target.blocker === this) {
+        this.target.blocked = false; this.target.blocker = null;
+      }
+      this.inCombat = true;
+      this.outOfCombatTimer = 3.0;
+      this.state = this.moving ? 'moving' : 'fighting';
+      this.target = target;
+      if (melee) {
+        // 双刃近战：可拦截
+        if (!target.blocked) { target.blocked = true; target.blocker = this; }
+        if (this.attackTimer <= 0) {
+          this.attackTimer = 0.8;
+          // 被动③月刃处决：近战秒杀（BOSS/大怪豁免）
+          const killChance = 0.04 + 0.005 * (this.level - 1);
+          if (!target.isBoss && !target.cfg.uppercutImmune && Math.random() < killChance) {
+            game.addDamageText(target.x, target.y - 30, '🌙处决!', 'true');
+            target.heroEngaged = true;
+            target.hp = 0;
+            target.die();
+            return;
+          }
+          target.heroEngaged = true;
+          target.takeDamage(randRange(this.getDamage()[0], this.getDamage()[1]) * (this.dmgBuffFactor || 1), 'physical', this);
+        }
+      } else {
+        // 远程弓箭
+        if (target.blocker === this) { target.blocked = false; target.blocker = null; }
+        if (this.attackTimer <= 0) {
+          this.attackTimer = 0.9;
+          target.heroEngaged = true;
+          game.projectiles.push(new HeroArrow(this, target));
+        }
+      }
+    } else {
+      if (this.target) {
+        if (this.target.blocker === this) { this.target.blocked = false; this.target.blocker = null; }
+        this.target = null;
+      }
+      if (this.state === 'fighting') this.state = 'idle';
+    }
+  }
+  updatePassives(dt) {
+    // 被动①连珠箭雨
+    this.burstTimer -= dt;
+    if (this.burstTimer <= 0) {
+      this.burstTimer = Math.max(8, 18 - 0.5 * (this.level - 1));
+      this.burstQueue = 5 + Math.floor(this.level / 5);
+      this.burstTick = 0;
+    }
+    if (this.burstQueue > 0) {
+      this.burstTick -= dt;
+      if (this.burstTick <= 0) {
+        this.burstTick = 0.15;
+        this.burstQueue--;
+        let best = null, bd = this.rangedRange;
+        for (let e of game.enemies) {
+          if (!e.alive || e.hp <= 0) continue;
+          const d = distXY(this.x, this.y, e.x, e.y);
+          if (d <= bd) { bd = d; best = e; }
+        }
+        if (best) {
+          best.heroEngaged = true;
+          game.projectiles.push(new HeroArrow(this, best));
+        } else {
+          this.burstQueue = 0;
+        }
+      }
+    }
+    // 被动④荆棘之路：面前无敌不放，1秒后重试（不空转CD）
+    this.thornTimer -= dt;
+    if (this.thornTimer <= 0) {
+      this.thornTimer = this.spawnThorns() ? 20 : 1;
+    }
+  }
+  spawnThorns() {
+    // 只在面前有敌人时释放：锁定6格内敌人，在其所在路径铺3格（脚下+身后2格，截断去路）
+    let bestE = null, bd = CELL * 6;
+    for (let e of game.enemies) {
+      if (!e.alive || e.hp <= 0) continue;
+      const d = distXY(this.x, this.y, e.x, e.y);
+      if (d <= bd) { bd = d; bestE = e; }
+    }
+    if (!bestE) return false;
+    const pts = bestE.pathPoints;
+    const idx = Math.max(0, Math.min(bestE.pathIndex, pts.length - 1));
+    const cells = [];
+    for (let k = 0; k < 3; k++) cells.push(pts[Math.max(0, idx - k)]);
+    game.thorns.push({ cells, life: 7, maxLife: 7, tick: 0, dps: 2 + (this.level - 1) });
+    game.showToast('🌿 荆棘之路！');
+    return true;
+  }
+  takeDamage(dmg, type, source) {
+    this.inCombat = true;
+    this.outOfCombatTimer = 3.0;
+    // 被动②风行反击：近战闪避
+    if (source && source.alive && distXY(this.x, this.y, source.x, source.y) <= CELL * 1.2) {
+      const dodge = 0.25 + 0.01 * (this.level - 1);
+      if (Math.random() < dodge) {
+        const counterDmg = randRange(15, 20) * this.getScale();
+        source.takeDamage(counterDmg, 'physical', this);
+        game.addDamageText(this.x, this.y - 28, '闪避反击!', 'shield');
+        return;
+      }
+    }
+    let actual = dmg;
+    if (type === 'physical') actual *= (1 - this.armor);
+    this.hp -= actual;
+    this.flashTimer = 0.1;
+    game.addDamageText(this.x, this.y - 20, Math.floor(actual), type);
+    if (this.hp <= 0) this.die();
+  }
+  die() {
+    this.state = 'dead';
+    this.hp = 0;
+    this.deathPos = { x: this.x, y: this.y };
+    this.respawnTimer = 20;
+    if (this.target && this.target.blocker === this) { this.target.blocked = false; this.target.blocker = null; }
+    this.target = null;
+    this.moving = false;
+    game.showToast('艾利丹倒下了... 20秒后重新站起');
+  }
+  respawn() {
+    this.state = 'idle';
+    this.hp = this.getMaxHp();
+    this.x = this.deathPos.x; this.y = this.deathPos.y;
+    game.showToast('艾利丹归队！');
+  }
+  onKillEnemy(enemy) {
+    this.gainExp(enemy.expReward || 10);
+  }
+  setMoveTarget(worldX, worldY) {
+    const gc = pixelToGrid(worldX, worldY);
+    if (inGrid(gc.r, gc.c)) {
+      if (getCellType(gc.r, gc.c) === '5') {
+        game.showToast('❌ 该地不可移动（水域）');
+        this.selected = false;
+        return false;
+      }
+      for (let tw of (game.towers || [])) {
+        if (tw.gridR === gc.r && tw.gridC === gc.c) {
+          game.showToast('❌ 该地不可移动（已有防御塔）');
+          this.selected = false;
+          return false;
+        }
+      }
+    }
+    const path = findUnitPath(this.x, this.y, worldX, worldY);
+    if (!path) {
+      game.showToast('❌ 无法到达该位置（被水域/障碍阻隔）');
+      this.selected = false;
+      return false;
+    }
+    this.path = path;
+    this.pathIdx = 0;
+    this.targetX = worldX; this.targetY = worldY;
+    this.moving = true;
+    this.selected = false;
+    if (typeof game !== 'undefined' && game) game.onTutorialEvent('heroMoved');
+    return true;
+  }
+  castMoonFury(worldX, worldY) {
+    if (this.moonCd > 0) { game.showToast(`月光之怒冷却中: ${Math.ceil(this.moonCd)}秒`); return false; }
+    this.moonCd = this.moonCdMax;
+    const s = this.getScale();
+    for (let i = 0; i < 15; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rr = Math.random() * CELL * 1.6;
+      game.strikes.push({
+        x: worldX + Math.cos(ang) * rr,
+        y: worldY + Math.sin(ang) * rr,
+        delay: 0.5 + i * (2.0 / 15),
+        dmg: [Math.floor(30 * s), Math.floor(40 * s)]
+      });
+    }
+    game.showToast('🌙 月光之怒！');
+    return true;
+  }
+  draw(ctx) {
+    if (this.state === 'dead') {
+      ctx.save();
+      ctx.globalAlpha = 0.6;
+      ctx.font = '32px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🍃', this.deathPos.x, this.deathPos.y);
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillStyle = '#ffd43b';
+      ctx.fillText(`${Math.ceil(this.respawnTimer)}s`, this.deathPos.x, this.deathPos.y - 25);
+      ctx.restore();
+      return;
+    }
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.ellipse(this.x, this.y + 16, 16, 6, 0, 0, Math.PI*2); ctx.fill();
+    if (this.selected) {
+      ctx.strokeStyle = 'rgba(180,220,255,0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.arc(this.x, this.y, 30, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.font = '34px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (this.flashTimer > 0) ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeText(this.emoji, this.x, this.y);
+    ctx.fillText(this.emoji, this.x, this.y);
+    ctx.globalAlpha = 1;
+    const bw = 40, bh = 5, eh = 3;
+    const by = this.y - 30;
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillRect(this.x - bw/2, by, bw, bh);
+    const hpRatio = Math.max(0, this.hp / this.getMaxHp());
+    ctx.fillStyle = hpRatio > 0.5 ? '#51cf66' : hpRatio > 0.25 ? '#fcc419' : '#ff6b6b';
+    ctx.fillRect(this.x - bw/2, by, bw * hpRatio, bh);
+    const ey = by + bh + 1;
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillRect(this.x - bw/2, ey, bw, eh);
+    const expRatio = this.level >= 11 ? 1 : Math.min(1, this.exp / this.expToNext);
+    ctx.fillStyle = '#ffd43b';
+    ctx.fillRect(this.x - bw/2, ey, bw * expRatio, eh);
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Lv.${this.level}`, this.x, this.y + 30);
+    if (this.moonCd <= 0) {
+      ctx.font = '12px serif';
+      ctx.fillText('🌙', this.x + 24, this.y - 24);
+    }
+    ctx.restore();
+  }
+}
+
+class HeroArrow {
+  constructor(hero, target) {
+    this.hero = hero;
+    this.target = target;
+    const d = hero.getDamage();
+    this.damage = randRange(d[0], d[1]) * (hero.dmgBuffFactor || 1);
+    this.x = hero.x; this.y = hero.y;
+    this.speed = 560;
+    this.alive = true;
+  }
+  update(dt) {
+    if (!this.alive) return;
+    if (!this.target || !this.target.alive || this.target.hp <= 0) { this.alive = false; return; }
+    const dx = this.target.x - this.x, dy = this.target.y - this.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 12) {
+      this.alive = false;
+      this.target.heroEngaged = true;
+      this.target.takeDamage(this.damage, 'physical', this.hero);
+      return;
+    }
+    const move = this.speed * dt;
+    this.x += (dx/d) * move; this.y += (dy/d) * move;
+  }
+  draw(ctx) {
+    if (!this.alive) return;
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    if (this.target) {
+      const ang = Math.atan2(this.target.y - this.y, this.target.x - this.x);
+      ctx.rotate(ang);
+    }
+    ctx.shadowColor = '#c8d8ff'; ctx.shadowBlur = 6;
+    ctx.fillStyle = '#dceaff';
+    ctx.fillRect(-8, -1.5, 16, 3);
+    ctx.fillStyle = '#b0ccff';
+    ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(3, -3.5); ctx.lineTo(3, 3.5); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+}
+
+// ==================== 镜头 ====================
+const camera = {
+  x: 0, y: 0, scale: 1, minScale: 0.4, maxScale: 4,
+  dragging: false, lastX: 0, lastY: 0, moved: 0,
+  screenToWorld(sx, sy) { return { x: (sx - this.x) / this.scale, y: (sy - this.y) / this.scale }; },
+  worldToScreen(wx, wy) { return { x: wx * this.scale + this.x, y: wy * this.scale + this.y }; },
+  zoomTo(factor, sx, sy) {
+    if (!isFinite(factor) || factor <= 0) return;
+    this.scale = Math.max(this.minScale, Math.min(this.maxScale, this.scale * factor));
+    const w = this.screenToWorld(sx, sy);
+    this.x = sx - w.x * this.scale;
+    this.y = sy - w.y * this.scale;
+    if (!isFinite(this.x)) this.x = 0;
+    if (!isFinite(this.y)) this.y = 0;
+  },
+  reset() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const mapW = MAP_PIXEL_W + OFFSET_X * 2;
+    const mapH = MAP_PIXEL_H + OFFSET_Y * 2;
+    this.scale = Math.min(vw / mapW, vh / mapH) * 0.92;
+    if (!isFinite(this.scale) || this.scale <= 0) this.scale = 0.6;
+    this.x = (vw - mapW * this.scale) / 2;
+    this.y = (vh - mapH * this.scale) / 2;
+    if (!isFinite(this.x)) this.x = 0;
+    if (!isFinite(this.y)) this.y = 0;
+  }
+};
+
+// ==================== 游戏主对象 ====================
+class Game {
+  constructor() {
+    this.lives = 20;
+    this.money = 900;
+    this.wave = 0;
+    this.enemies = [];
+    this.projectiles = [];
+    this.towers = [];
+    this.rollers = [];
+    this.thorns = [];
+    this.strikes = [];
+    this.slimes = [];
+    this.selectedTower = null;
+    this.deployMode = false;
+    this.deployTower = null;
+    this.floatPanelCell = null;
+    this.effects = [];
+    this.damageTexts = [];
+    this.reinforces = [];
+    this.reinforceCooldown = 0;
+    this.reinforcePlacing = false;
+    this.heroSkillPlacing = false;
+    this.screenShake = 0;
+    this.hero = new Hero();
+    this.bestiaryUnlocked = new Set();   // 空图鉴起步：怪物首次登场才解锁图鉴
+    this.bestiaryNew = new Set();
+    this.bestiaryOpen = false;
+    this.gameOver = false;
+    this.gameWon = false;
+    this.state = 'idle';
+    this.spawnBatches = [];
+    this.currentBatchIdx = -1;
+    this.batchGroups = [];
+    this.groupPauseTimer = 0;
+    this.spawnCount = 0;
+    this.spawnTotal = 0;
+    this.previewActive = false;
+    this.previewTimer = 0;
+    this.previewStartTime = 0;
+    this.updateUI();
+  }
+  // ---- 图鉴 ----
+  updateBestiaryBadge() {
+    const badge = document.getElementById('bestiaryBadge');
+    if (!badge) return;
+    if (this.bestiaryNew.size > 0) { badge.classList.add('show'); badge.textContent = this.bestiaryNew.size; }
+    else badge.classList.remove('show');
+  }
+  renderBestiary() {
+    const grid = document.getElementById('bestiaryGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    if (this.bestiaryUnlocked.size === 0) {
+      grid.innerHTML = '<div class="bs-empty">📕 图鉴空空如也<br>怪物首次登场时自动解锁</div>';
+      return;
+    }
+    for (const type of this.bestiaryUnlocked) {
+      const cfg = ENEMY_CFG[type];
+      if (!cfg) continue;
+      const card = document.createElement('div');
+      card.className = 'bs-card';
+      const speedText = (cfg.speed / CELL).toFixed(1) + '格/秒';
+      const physDefText = cfg.physDef > 0 ? Math.round(cfg.physDef * 100) + '%' : '无';
+      const magDefText = cfg.magDef > 0 ? Math.round(cfg.magDef * 100) + '%' : '无';
+      card.innerHTML = `
+        <div class="bs-emoji">${cfg.emoji}</div>
+        <div class="bs-name">${cfg.name}</div>
+        <div class="bs-tag ${ENEMY_TIER[type] || 'normal'}">${TIER_LABEL[ENEMY_TIER[type]] || '普通'}</div>
+        <div class="bs-stats">
+          <div class="bs-stat">❤️ <span>${cfg.maxHp}</span></div>
+          <div class="bs-stat">⚡ <span>${speedText}</span></div>
+          <div class="bs-stat">⚔️ <span>${cfg.damage[0] > 0 ? cfg.damage[0]+'-'+cfg.damage[1] : '无'}</span></div>
+          ${cfg.isFlying ? '<div class="bs-stat">🪽 <span>飞行</span></div>' : ''}
+          <div class="bs-stat">💰 <span>${cfg.bounty}</span></div>
+          <div class="bs-stat">🛡️物 <span>${physDefText}</span></div>
+          <div class="bs-stat">🛡️魔 <span>${magDefText}</span></div>
+        </div>
+        <div class="bs-desc">💡 ${cfg.desc || '无特殊机制'}</div>`;
+      grid.appendChild(card);
+    }
+  }
+  toggleBestiary() {
+    const panel = document.getElementById('bestiaryPanel');
+    if (!panel) return;
+    this.bestiaryOpen = !this.bestiaryOpen;
+    if (this.bestiaryOpen) {
+      this.renderBestiary();
+      panel.style.display = 'flex';
+      this.bestiaryNew.clear();
+      this.updateBestiaryBadge();
+      this.onTutorialEvent('bestiaryOpened');
+    } else {
+      panel.style.display = 'none';
+    }
+  }
+
+  // 新手教程已随第1关退役（第2关起不再引导），事件钩子保留为空实现
+  onTutorialEvent() {}
+
+  update(dt) {
+    if (!isFinite(dt) || dt <= 0) return;
+    if (this.gameOver || this.gameWon) return;
+    this.updateWave(dt);
+    if (this.reinforceCooldown > 0) this.reinforceCooldown -= dt;
+    if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt * 1.4);
+    // ⚜️月桂圣坛光环结算：攻速取最高值，战旗/减速领域各算各的
+    for (let t of this.towers) t.hasteFactor = 1;
+    for (let u of getAllUnits()) u.dmgBuffFactor = 1;
+    for (let t of this.towers) { if (t.type === 'laurel' && t.applyAura) t.applyAura(); }
+    if (this.hero) this.hero.update(dt);
+    for (let t of this.towers) {
+      try { t.update(dt); } catch (err) {}
+    }
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      this.projectiles[i].update(dt);
+      if (!this.projectiles[i].alive) this.projectiles.splice(i, 1);
+    }
+    for (let i = this.rollers.length - 1; i >= 0; i--) {
+      this.rollers[i].update(dt);
+      if (!this.rollers[i].alive) this.rollers.splice(i, 1);
+    }
+    for (let i = this.reinforces.length - 1; i >= 0; i--) {
+      try {
+        if (!this.reinforces[i].update(dt)) this.reinforces.splice(i, 1);
+      } catch (err) { this.reinforces.splice(i, 1); }
+    }
+    // 菌丝黏液衰减
+    for (let i = this.slimes.length - 1; i >= 0; i--) {
+      this.slimes[i].life -= dt;
+      if (this.slimes[i].life <= 0) this.slimes.splice(i, 1);
+    }
+    // 荆棘之路
+    for (let i = this.thorns.length - 1; i >= 0; i--) {
+      const th = this.thorns[i];
+      th.life -= dt;
+      if (th.life <= 0) { this.thorns.splice(i, 1); continue; }
+      th.tick -= dt;
+      if (th.tick <= 0) {
+        th.tick = 0.2;
+        for (let e of this.enemies) {
+          if (!e.alive || e.hp <= 0 || e.isFlying) continue;   // 对空规则⑦：荆棘地面系
+          for (let c of th.cells) {
+            if (distXY(e.x, e.y, c.x, c.y) <= CELL * 0.55) {
+              e.takeDamage(th.dps, 'true', this.hero, true);
+              e.slowFactor = Math.min(e.slowFactor, 0.5);
+              e.slowTimer = Math.max(e.slowTimer, 0.25);
+              break;
+            }
+          }
+        }
+      }
+    }
+    // 月光之怒冲击
+    for (let i = this.strikes.length - 1; i >= 0; i--) {
+      const st = this.strikes[i];
+      st.delay -= dt;
+      if (st.delay > 0) continue;
+      this.strikes.splice(i, 1);
+      this.addEffect('moonstrike', st.x, st.y, 24);
+      for (let e of this.enemies) {
+        if (!e.alive || e.hp <= 0) continue;
+        if (distXY(e.x, e.y, st.x, st.y) <= CELL * 0.7) {
+          e.heroEngaged = true;
+          e.takeDamage(randRange(st.dmg[0], st.dmg[1]), 'true', this.hero);
+          if (e.alive && e.hp > 0) {
+            e.slowFactor = Math.min(e.slowFactor, 0.5);
+            e.slowTimer = Math.max(e.slowTimer, 5);
+          }
+        }
+      }
+    }
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      try { this.enemies[i].update(dt); } catch (err) { this.enemies[i].alive = false; }
+    }
+    this.enemies = this.enemies.filter(e => e.alive);
+    // 月光冲击致死结算后再判胜
+    if (this.lives <= 0 && !this.gameOver) {
+      this.gameOver = true;
+      const go = document.getElementById('gameoverOverlay');
+      if (go) go.style.display = 'flex';
+    }
+    if (!this.gameWon && this.state === 'fighting' && this.wave >= TOTAL_WAVES && this.enemies.length === 0 && this.wave > 0) {
+      this.gameWon = true;
+      const stars = calculateStars(this.lives);
+      const vs = document.getElementById('victoryStars');
+      const vd = document.getElementById('victoryStarDesc');
+      if (vs) vs.textContent = getStarText(stars);
+      if (vd) vd.textContent = getStarDesc(stars, this.lives);
+      const vo = document.getElementById('victoryOverlay');
+      if (vo) vo.style.display = 'flex';
+    }
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      if (!this.effects[i].update(dt)) this.effects.splice(i, 1);
+    }
+    for (let i = this.damageTexts.length - 1; i >= 0; i--) {
+      if (!this.damageTexts[i].update(dt)) this.damageTexts.splice(i, 1);
+    }
+    this.updateUI();
+  }
+  drawEntities(ctx) {
+    // 荆棘之路
+    for (let th of this.thorns) {
+      const a = Math.min(1, th.life / 1.5);
+      ctx.save();
+      ctx.globalAlpha = a;
+      for (let c of th.cells) {
+        ctx.fillStyle = 'rgba(46,125,50,0.35)';
+        ctx.beginPath(); ctx.arc(c.x, c.y, CELL * 0.5, 0, Math.PI*2); ctx.fill();
+        ctx.font = '26px serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🌿', c.x, c.y);
+      }
+      ctx.restore();
+    }
+    // 菌丝黏液（蠕虫死亡遗留）
+    for (let sl of this.slimes) {
+      const a = Math.max(0, Math.min(1, sl.life / sl.maxLife));
+      ctx.save();
+      ctx.globalAlpha = 0.12 + a * 0.25;
+      ctx.fillStyle = '#7fbf3f';
+      ctx.beginPath(); ctx.ellipse(sl.x, sl.y, CELL * 0.7, CELL * 0.45, 0, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = a * 0.5;
+      ctx.font = '16px serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🫧', sl.x, sl.y);
+      ctx.restore();
+    }
+    for (let e of this.enemies) e.draw(ctx);
+    for (let t of this.towers) t.draw(ctx);
+    if (this.selectedTower) this.selectedTower.drawRange(ctx);
+    if (this.deployMode && this.deployTower) this.drawDeployPreview(ctx);
+    for (let r of this.rollers) r.draw(ctx);
+    for (let p of this.projectiles) p.draw(ctx);
+    for (let r of this.reinforces) r.draw(ctx);
+    if (this.hero) this.hero.draw(ctx);
+    for (let e of this.effects) e.draw(ctx);
+    for (let t of this.damageTexts) t.draw(ctx);
+    if (this.selectedTower) this.updatePanelPosition();
+  }
+  buildTower(type, r, c) {
+    if (!isBuildable(r, c)) return false;
+    for (let t of this.towers) {
+      if (t.gridR === r && t.gridC === c) return false;
+    }
+    const cfg = TOWER_CFG[type];
+    if (this.money < cfg.cost) { this.showToast('金币不足！'); return false; }
+    this.money -= cfg.cost;
+    let tower;
+    if (type === 'moonbow') tower = new MoonBowTower(r, c);
+    else if (type === 'barracks') tower = new Barracks(r, c);
+    else if (type === 'arcane') tower = new ArcaneTower(r, c);
+    else if (type === 'boulder') tower = new BoulderTower(r, c);
+    else if (type === 'laurel') tower = new LaurelTower(r, c);
+    this.towers.push(tower);
+    if (type === 'laurel') this.showToast('⚜️ 月桂圣坛：光环提升范围内防御塔攻速（多座取最高值，不叠加）');
+    this.floatPanelCell = null;
+    this.onTutorialEvent('built', type);
+    return true;
+  }
+  drawDeployPreview(ctx) {
+    const range = this.deployTower.getRangePx();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,200,100,0.4)';
+    ctx.fillStyle = 'rgba(255,200,100,0.08)';
+    ctx.setLineDash([8,4]);
+    ctx.beginPath(); ctx.arc(this.deployTower.x, this.deployTower.y, range, 0, Math.PI*2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,200,100,0.25)';
+    for (let p of ALL_PATH_POINTS) {
+      if (distXY(p.x, p.y, this.deployTower.x, this.deployTower.y) <= range) {
+        ctx.fillRect(p.x - CELL/2, p.y - CELL/2, CELL, CELL);
+      }
+    }
+    const gc = pixelToGrid(mouseWorld.x, mouseWorld.y);
+    if (inGrid(gc.r, gc.c) && isPathCell(gc.r, gc.c)) {
+      const pos = gridToPixel(gc.r, gc.c);
+      ctx.fillStyle = 'rgba(255,200,100,0.5)';
+      ctx.fillRect(pos.x - CELL/2, pos.y - CELL/2, CELL, CELL);
+      ctx.font = '28px serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⛳', pos.x, pos.y);
+    }
+    ctx.restore();
+  }
+  showFloatPanel(sx, sy) {
+    const panel = document.getElementById('towerFloatPanel');
+    let px = sx + 20, py = sy - 100;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    if (px + 300 > vw) px = sx - 300;
+    if (px < 10) px = 10;
+    if (py + 180 > vh) py = vh - 180;
+    if (py < 10) py = 10;
+    panel.style.left = px + 'px';
+    panel.style.top = py + 'px';
+    panel.style.display = 'flex';
+    this.updateFloatButtons();
+  }
+  closeFloatPanel() {
+    const panel = document.getElementById('towerFloatPanel');
+    if (panel) panel.style.display = 'none';
+    this.floatPanelCell = null;
+  }
+  updateFloatButtons() {
+    document.querySelectorAll('.float-btn').forEach(btn => {
+      if (!btn.dataset.type) return;
+      const cost = TOWER_CFG[btn.dataset.type].cost;
+      if (game && game.money < cost) btn.classList.add('disabled');
+      else btn.classList.remove('disabled');
+    });
+  }
+  showTowerPanel(tower) {
+    const title = document.getElementById('panelTitle');
+    const btnUp = document.getElementById('btnUpgrade');
+    const btnDeploy = document.getElementById('btnDeploy');
+    const btnS1 = document.getElementById('btnSkill1');
+    const btnS2 = document.getElementById('btnSkill2');
+    title.textContent = tower.cfg.name + ' Lv.' + tower.level;
+    const statsDiv = document.getElementById('towerStats');
+    const lv = tower.level - 1;
+    const cfg = tower.cfg;
+    let html2 = '';
+    if (tower.type === 'moonbow') {
+      html2 = `<div class="ts-row"><span class="ts-icon">🏹</span>弓手 <span class="ts-val">${tower.level}人=${tower.level}箭</span></div>
+        <div class="ts-row"><span class="ts-icon">⚔️</span>单箭 <span class="ts-val">${cfg.damage[lv][0]}-${cfg.damage[lv][1]}</span></div>
+        <div class="ts-row"><span class="ts-icon">⚡</span>攻速 <span class="ts-val">${cfg.attackSpeed[lv]}秒</span></div>
+        <div class="ts-row"><span class="ts-icon">📏</span>射程 <span class="ts-val">${cfg.range[lv]}格</span></div>`;
+    } else if (tower.type === 'barracks') {
+      html2 = `<div class="ts-row"><span class="ts-icon">❤️</span>精灵血量 <span class="ts-val">${cfg.soldierHp[lv]}</span></div>
+        <div class="ts-row"><span class="ts-icon">⚔️</span>近战 <span class="ts-val">${cfg.soldierDamage[lv][0]}-${cfg.soldierDamage[lv][1]}</span></div>
+        <div class="ts-row"><span class="ts-icon">🏹</span>远程 <span class="ts-val">${cfg.soldierRanged[lv] ? cfg.soldierRanged[lv][0]+'-'+cfg.soldierRanged[lv][1] : 'Lv.2解锁'}</span></div>
+        <div class="ts-row"><span class="ts-icon">🛡️</span>护甲 <span class="ts-val">${Math.round(cfg.soldierArmor[lv]*100)}%</span></div>`;
+    } else if (tower.type === 'arcane') {
+      html2 = `<div class="ts-row"><span class="ts-icon">🔮</span>法球 <span class="ts-val">${cfg.orbs[lv]}颗</span></div>
+        <div class="ts-row"><span class="ts-icon">⚔️</span>单球 <span class="ts-val">${cfg.damage[lv][0]}-${cfg.damage[lv][1]}</span></div>
+        <div class="ts-row"><span class="ts-icon">⚡</span>攻速 <span class="ts-val">${cfg.attackSpeed[lv]}秒</span></div>
+        <div class="ts-row"><span class="ts-icon">📏</span>射程 <span class="ts-val">${cfg.range[lv]}格</span></div>`;
+    } else if (tower.type === 'boulder') {
+      html2 = `<div class="ts-row"><span class="ts-icon">⚔️</span>巨石 <span class="ts-val">${cfg.damage[lv][0]}-${cfg.damage[lv][1]}</span></div>
+        <div class="ts-row"><span class="ts-icon">⚡</span>攻速 <span class="ts-val">${cfg.attackSpeed[lv]}秒</span></div>
+        <div class="ts-row"><span class="ts-icon">💥</span>溅射 <span class="ts-val">${cfg.splashRadius[lv]}格+减速</span></div>
+        <div class="ts-row"><span class="ts-icon">📏</span>射程 <span class="ts-val">${cfg.range[lv]}格</span></div>`;
+    } else {
+      const auraBonus = [0.12, 0.16, 0.20, 0.25][lv];
+      html2 = `<div class="ts-row"><span class="ts-icon">⚜️</span>攻速光环 <span class="ts-val">+${Math.round(auraBonus*100)}%</span></div>
+        <div class="ts-row"><span class="ts-icon">📏</span>光环范围 <span class="ts-val">${cfg.range[lv]}格</span></div>
+        <div class="ts-row"><span class="ts-icon">🗡️</span>自身攻击 <span class="ts-val">无（辅助塔）</span></div>
+        <div class="ts-row"><span class="ts-icon">🚫</span>叠加规则 <span class="ts-val">多座取最高</span></div>`;
+    }
+    statsDiv.innerHTML = html2;
+    if (tower.level < 4) {
+      const cost = tower.cfg.upgradeCost[tower.level - 1];
+      btnUp.textContent = '升级 (' + cost + '💰)';
+      btnUp.style.display = 'block';
+      if (game.money < cost) btnUp.classList.add('disabled'); else btnUp.classList.remove('disabled');
+    } else {
+      btnUp.style.display = 'none';
+    }
+    if (btnDeploy) {
+      const showDeploy = tower.type === 'barracks';
+      btnDeploy.style.display = showDeploy ? 'block' : 'none';
+      btnDeploy.textContent = '⛳ 部署精灵';
+    }
+    const s1 = tower.cfg.skills[0];
+    const s2 = tower.cfg.skills[1];
+    const lv1 = tower.getSkillLevel(s1.name);
+    const lv2 = tower.getSkillLevel(s2.name);
+    if (tower.level >= 4) {
+      btnS1.style.display = 'block';
+      btnS1.textContent = lv1 >= s1.maxLevel ? s1.name + ' (已满)' : s1.name + ' (' + s1.cost + '💰) Lv.' + (lv1+1);
+      if (!tower.canBuySkill(0)) btnS1.classList.add('disabled'); else btnS1.classList.remove('disabled');
+      btnS2.style.display = 'block';
+      btnS2.textContent = lv2 >= s2.maxLevel ? s2.name + ' (已满)' : s2.name + ' (' + s2.cost + '💰) Lv.' + (lv2+1);
+      if (!tower.canBuySkill(1)) btnS2.classList.add('disabled'); else btnS2.classList.remove('disabled');
+    } else {
+      btnS1.style.display = 'none';
+      btnS2.style.display = 'none';
+    }
+    this.updatePanelPosition();
+    document.getElementById('towerPanel').style.display = 'flex';
+  }
+  updatePanelPosition() {
+    if (!this.selectedTower) return;
+    const panel = document.getElementById('towerPanel');
+    if (!panel || panel.style.display === 'none') return;
+    const pos = gridToPixel(this.selectedTower.gridR, this.selectedTower.gridC);
+    const screenPos = camera.worldToScreen(pos.x, pos.y);
+    let px = screenPos.x + 40, py = screenPos.y - 60;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    if (px + 180 > vw) px = screenPos.x - 180;
+    if (px < 10) px = 10;
+    if (py + 240 > vh) py = vh - 240;
+    if (py < 60) py = 60;
+    panel.style.left = px + 'px';
+    panel.style.top = py + 'px';
+  }
+  // ===== 波次引擎 =====
+  showPreviewButton() {
+    this.previewActive = true;
+    this.previewTimer = 20;
+    this.previewStartTime = performance.now();
+  }
+  hidePreviewButton() { this.previewActive = false; }
+  startWave() {
+    this.wave++;
+    const waveBatches = WAVE_CONFIG[this.wave - 1];
+    if (!waveBatches) return;
+    this.state = 'spawning';
+    this.spawnBatches = JSON.parse(JSON.stringify(waveBatches));
+    this.spawnTotal = 0;
+    for (let b of this.spawnBatches) for (let g of b.groups) this.spawnTotal += g.count;
+    this.currentBatchIdx = -1;
+    this.batchGroups = [];
+    this.groupPauseTimer = 0;
+    this.spawnCount = 0;
+    this.startNextBatch();
+    this.hidePreviewButton();
+    const wi = document.getElementById('waveInfo');
+    if (wi) wi.style.display = 'none';
+    this.updateUI();
+    this.showToast(`第 ${this.wave} 波怪物来袭！`);
+  }
+  startNextBatch() {
+    this.currentBatchIdx++;
+    const batch = this.spawnBatches[this.currentBatchIdx];
+    if (!batch) {
+      this.state = 'fighting';
+      if (!this.previewActive && this.wave < TOTAL_WAVES) this.showPreviewButton();
+      return;
+    }
+    this.batchGroups = batch.groups.map(g => ({ ...g, spawned: 0, timer: g.startDelay || 0 }));
+  }
+  startWaveEarly() {
+    if (this.wave >= TOTAL_WAVES || !this.previewActive) return;
+    this.onTutorialEvent('earlySummon');
+    const elapsed = (performance.now() - this.previewStartTime) / 1000;
+    const ratio = Math.max(0, Math.min(1, 1 - elapsed / 20));
+    const bonus = Math.floor(60 * ratio);
+    if (bonus > 0) { this.money += bonus; this.showToast(`提前召唤奖励: +${bonus}💰`); }
+    if (this.hero && this.hero.moonCd > 0) {
+      this.hero.moonCd = Math.max(0, this.hero.moonCd * (1 - ratio * 0.3));
+    }
+    if (this.reinforceCooldown > 0) {
+      this.reinforceCooldown = Math.max(0, this.reinforceCooldown * (1 - ratio));
+    }
+    this.startWave();
+  }
+  updateWave(dt) {
+    if (this.previewActive) {
+      this.previewTimer -= dt;
+      // 第1波必须手动长按召唤（教程节奏，一代L5铁律）；第2波起倒计时归零自动开闸
+      if (this.previewTimer <= 0 && this.wave > 0) this.startWave();
+    }
+    if (this.state === 'spawning') {
+      if (this.groupPauseTimer > 0) {
+        this.groupPauseTimer -= dt;
+        if (this.groupPauseTimer <= 0) { this.groupPauseTimer = 0; this.startNextBatch(); }
+        return;
+      }
+      let batchDone = true;
+      for (let g of this.batchGroups) {
+        if (g.spawned >= g.count) continue;
+        batchDone = false;
+        g.timer -= dt;
+        if (g.timer <= 0) {
+          const enemy = new Enemy(g.type, this.wave, g.spawnPoint);
+          if (enemy.alive) this.enemies.push(enemy);
+          g.spawned++;
+          this.spawnCount++;
+          g.timer = g.interval || 1.0;
+        }
+      }
+      if (batchDone && this.batchGroups.length > 0) {
+        const batch = this.spawnBatches[this.currentBatchIdx];
+        if (batch.pauseAfter > 0) this.groupPauseTimer = batch.pauseAfter;
+        else this.startNextBatch();
+      }
+    }
+  }
+  wavePreviewText() {
+    if (this.wave >= TOTAL_WAVES) return '已是最后一波';
+    const spLabel = { A:'1号口·右上', B:'2号口·左中', C:'3号口·左下' };
+    const parts = [];
+    for (let b of WAVE_CONFIG[this.wave]) {
+      for (let g of b.groups) {
+        parts.push(`${ENEMY_CFG[g.type].emoji}${ENEMY_CFG[g.type].name}×${g.count}（${spLabel[g.spawnPoint] || g.spawnPoint}）`);
+      }
+    }
+    return `第${this.wave + 1}波：${parts.join('，')}（长按出怪口提前召唤）`;
+  }
+  drawSpawnPreviews(ctx) {
+    if (!this.previewActive || this.wave >= TOTAL_WAVES) return;
+    const pulse = 1 + Math.sin(Date.now() / 300) * 0.1;
+    for (let s of SPAWNS) {
+      const mx = s.pos.x, my = s.pos.y - 52;
+      ctx.save();
+      ctx.fillStyle = 'rgba(20,60,45,0.9)';
+      ctx.strokeStyle = 'rgba(140,233,154,0.6)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(mx, my, 20 * pulse, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.font = 'bold 20px serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      ctx.fillText('⚠️', mx, my);
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#ffd43b';
+      ctx.fillText(`第${this.wave + 1}波`, mx, my - 32);
+      if (this.wave === 0) {
+        ctx.fillText('第1波 · 长按召唤', mx, my + 30);
+      } else if (isFinite(this.previewTimer)) {
+        ctx.fillText(`${Math.ceil(this.previewTimer)}s 长按提前`, mx, my + 30);
+      }
+      ctx.restore();
+    }
+  }
+  addEffect(type, x, y, radius) { this.effects.push(new Effect(type, x, y, radius)); }
+  addDamageText(x, y, text, type) { this.damageTexts.push(new DamageText(x, y, text, type)); }
+  showToast(msg) {
+    const toast = document.getElementById('toast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.style.display = 'block';
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 2200);
+  }
+  updateUI() {
+    const lv = document.getElementById('lifeVal');
+    const mv = document.getElementById('moneyVal');
+    const wv = document.getElementById('waveVal');
+    const hv = document.getElementById('heroVal');
+    if (lv) lv.textContent = Math.max(0, this.lives);
+    if (mv) mv.textContent = Math.floor(this.money);
+    if (wv) wv.textContent = `${this.wave}波/${TOTAL_WAVES}波`;
+    if (hv) {
+      const hd = this.hero.state === 'dead' ? '阵亡' : `${Math.ceil(this.hero.hp)}/${this.hero.getMaxHp()}`;
+      hv.textContent = `Lv.${this.hero.level} ${hd}`;
+    }
+    const rf = document.getElementById('rfCd');
+    const rfBtn = document.getElementById('reinforceBtn');
+    if (rf) rf.textContent = this.wave === 0 ? '开战后' : (this.reinforceCooldown > 0 ? Math.ceil(this.reinforceCooldown) + 's' : '就绪');
+    if (rfBtn) rfBtn.classList.toggle('cooling', this.wave === 0 || this.reinforceCooldown > 0);
+    const hs = document.getElementById('heroSkillCd');
+    const hsBtn = document.getElementById('heroSkillBtn');
+    if (hs) hs.textContent = this.wave === 0 ? '开战后' : (this.hero.moonCd > 0 ? Math.ceil(this.hero.moonCd) + 's' : '就绪');
+    if (hsBtn) hsBtn.classList.toggle('cooling', this.wave === 0 || this.hero.moonCd > 0);
+  }
+}
+
+// ==================== 画布 / 环境 / 输入 ====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const viewport = document.getElementById('game-viewport');
+
+function resizeCanvas() {
+  const oldW = canvas.width, oldH = canvas.height;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  if (isFinite(camera.scale) && oldW > 0) {
+    camera.x += (canvas.width - oldW) / 2;
+    camera.y += (canvas.height - oldH) / 2;
+  }
+  draw();
+}
+window.addEventListener('resize', resizeCanvas);
+
+// ---- 萤火虫/月光尘（世界坐标） ----
+const fireflies = [];
+for (let i = 0; i < 60; i++) {
+  fireflies.push({
+    x: randRange(-40, MAP_PIXEL_W + OFFSET_X * 2 + 40),
+    y: randRange(-40, MAP_PIXEL_H + OFFSET_Y * 2 + 40),
+    vy: randRange(4, 14),
+    drift: randRange(0, Math.PI * 2),
+    driftSpeed: randRange(0.5, 1.6),
+    size: randRange(1.2, 3.0),
+    alpha: randRange(0.3, 0.9),
+    warm: Math.random() < 0.4
+  });
+}
+function updateDust(dt) {
+  for (let f of fireflies) {
+    f.y += f.vy * dt;
+    f.drift += f.driftSpeed * dt;
+    f.x += Math.sin(f.drift) * 14 * dt;
+    if (f.y > MAP_PIXEL_H + OFFSET_Y * 2 + 40) {
+      f.y = -40;
+      f.x = randRange(-40, MAP_PIXEL_W + OFFSET_X * 2 + 40);
+    }
+  }
+}
+function drawDust() {
+  ctx.save();
+  for (let f of fireflies) {
+    const tw = 0.5 + Math.sin(f.drift * 2.3) * 0.5;
+    ctx.globalAlpha = f.alpha * (0.4 + tw * 0.6);
+    ctx.fillStyle = f.warm ? '#fff3bf' : '#b8ffd0';
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.size, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---- 地图绘制（月辉翡翠谷：夜林配色） ----
+function drawMap(time) {
+  for (let r = 0; r < MAP_H; r++) {
+    for (let c = 0; c < MAP_W; c++) {
+      const x = OFFSET_X + c * CELL;
+      const y = OFFSET_Y + r * CELL;
+      const type = getCellType(r, c);
+      if (type === '0') {
+        ctx.fillStyle = '#14301f';
+        ctx.fillRect(x, y, CELL, CELL);
+        ctx.fillStyle = 'rgba(140,233,154,0.07)';
+        ctx.fillRect(x + 16, y + 24, 4, 2);
+        ctx.fillRect(x + 44, y + 12, 3, 3);
+        ctx.fillRect(x + 28, y + 48, 2, 2);
+      } else if (type === '1' || type === '2' || type === '3') {
+        ctx.fillStyle = type === '3' ? '#1d3a3a' : '#3a4a2a';
+        ctx.fillRect(x, y, CELL, CELL);
+        if (type !== '3') {
+          ctx.fillStyle = 'rgba(220,255,200,0.10)';
+          ctx.fillRect(x + CELL/2 - 8, y + CELL/2 - 2, 16, 4);
+          ctx.fillStyle = 'rgba(0,0,0,0.15)';
+          ctx.fillRect(x + 10, y + 14, 44, 2);
+          ctx.fillRect(x + 10, y + 48, 44, 2);
+        } else {
+          ctx.strokeStyle = 'rgba(111,227,216,0.25)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 8, y + 8, CELL - 16, CELL - 16);
+        }
+      } else if (type === '5') {
+        // 💧水域（单位不可通行）：夜色水面+波光
+        ctx.fillStyle = '#12333f';
+        ctx.fillRect(x, y, CELL, CELL);
+        ctx.fillStyle = 'rgba(111,227,216,0.22)';
+        const wob = Math.sin(time * 2 + (r + c) * 1.3) * 3;
+        ctx.fillRect(x + 8, y + CELL/2 - 4 + wob, CELL - 16, 3);
+        ctx.fillRect(x + 14, y + CELL/2 + 7 - wob, CELL - 26, 2);
+      } else {
+        ctx.fillStyle = '#0c1f14';
+        ctx.fillRect(x, y, CELL, CELL);
+        const seed = Math.floor(obstacleRand(r, c) * OBSTACLES.length);
+        ctx.font = `${CELL * 0.6}px serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(OBSTACLES[seed], x + CELL/2, y + CELL/2);
+      }
+      ctx.strokeStyle = 'rgba(140,233,154,0.06)';
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(x, y, CELL, CELL);
+    }
+  }
+}
+
+function drawMarkers(time) {
+  for (let s of SPAWNS) {
+    const rot = time * 1.5;
+    ctx.fillStyle = 'rgba(40,70,50,0.9)';
+    ctx.beginPath(); ctx.arc(s.pos.x, s.pos.y, 28, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,233,154,0.5)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.arc(s.pos.x, s.pos.y, 28, rot % 6.283, rot % 6.283 + 6.283); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = 'bold 26px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
+    ctx.strokeText('🌀', s.pos.x, s.pos.y);
+    ctx.fillText('🌀', s.pos.x, s.pos.y);
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillStyle = s.color;
+    ctx.fillText('出怪口' + s.label, s.pos.x, s.pos.y + 42);
+  }
+  for (let b of BASES) {
+    ctx.fillStyle = 'rgba(20,60,55,0.9)';
+    ctx.beginPath(); ctx.arc(b.pos.x, b.pos.y, 28, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(111,227,216,0.55)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(b.pos.x, b.pos.y, 28, 0, Math.PI*2); ctx.stroke();
+    ctx.font = 'bold 26px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
+    ctx.strokeText('🏕️', b.pos.x, b.pos.y);
+    ctx.fillText('🏕️', b.pos.x, b.pos.y);
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillStyle = '#6fe3d8';
+    ctx.fillText(b.label, b.pos.x, b.pos.y - 42);
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#08130d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(camera.x, camera.y);
+  ctx.scale(camera.scale, camera.scale);
+  const time = performance.now() / 1000;
+  if (game && game.screenShake > 0) {
+    const s = game.screenShake;
+    ctx.translate((Math.random() - 0.5) * s * 30, (Math.random() - 0.5) * s * 30);
+  }
+  drawMap(time);
+  if (game) game.drawEntities(ctx);
+  drawDust();
+  drawMarkers(time);
+  if (game) game.drawSpawnPreviews(ctx);
+  ctx.restore();
+}
+
+// ==================== 全局UI函数 ====================
+let mouseWorld = { x: 0, y: 0 };
+let lastClient = { x: 0, y: 0 };
+
+function buildFromFloat(type, ev) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  if (!game || !game.floatPanelCell) return;
+  const r = game.floatPanelCell.r, c = game.floatPanelCell.c;
+  if (game.buildTower(type, r, c)) {
+    game.showToast('建造成功！');
+    game.closeFloatPanel();
+  }
+}
+function closeFloatPanel() { if (game) game.closeFloatPanel(); }
+function closePanel() {
+  const p = document.getElementById('towerPanel');
+  if (p) p.style.display = 'none';
+  if (!game) return;
+  game.selectedTower = null;
+  game.deployMode = false;
+  game.deployTower = null;
+  resetDeployButton();
+}
+function resetDeployButton() {
+  const btn = document.getElementById('btnDeploy');
+  if (!btn) return;
+  btn.textContent = '⛳ 部署精灵';
+  btn.onclick = startDeploy;
+  btn.style.borderColor = '#ffa94d';
+  btn.style.color = '#ffa94d';
+}
+function cancelDeploy() {
+  if (!game) return;
+  game.deployMode = false;
+  game.deployTower = null;
+  resetDeployButton();
+  game.showToast('已取消部署');
+}
+function startDeploy() {
+  if (!game || !game.selectedTower) return;
+  if (game.selectedTower.type !== 'barracks') return;
+  if (game.hero) game.hero.selected = false;
+  game.deployMode = true;
+  game.deployTower = game.selectedTower;
+  game.showToast('点击射程内路径部署精灵战士');
+  const btn = document.getElementById('btnDeploy');
+  if (btn) {
+    btn.textContent = '❌ 取消部署';
+    btn.onclick = cancelDeploy;
+    btn.style.borderColor = '#ff8787';
+    btn.style.color = '#ff8787';
+  }
+}
+function upgradeTower() {
+  if (!game || !game.selectedTower) return;
+  if (game.selectedTower.upgrade()) {
+    game.showToast('升级成功！');
+    game.showTowerPanel(game.selectedTower);
+  } else {
+    game.showToast('金币不足或已达最高级');
+  }
+}
+function buySkill(idx) {
+  if (!game || !game.selectedTower) return;
+  if (game.selectedTower.buySkill(idx)) {
+    game.showToast('技能解锁成功！');
+    game.showTowerPanel(game.selectedTower);
+  } else {
+    game.showToast('无法解锁技能');
+  }
+}
+function sellTower() {
+  if (!game || !game.selectedTower) return;
+  game.selectedTower.sell();
+  closePanel();
+  game.showToast('塔已出售');
+}
+function spawnReinforce() {
+  if (!game) return;
+  if (game.wave === 0) { game.showToast('援军将在第1波开始后可用'); return; }
+  if (game.reinforceCooldown > 0) { game.showToast(`援军冷却中：${Math.ceil(game.reinforceCooldown)}秒`); return; }
+  game.reinforcePlacing = true;
+  if (game.hero) game.hero.selected = false;
+  game.showToast('点击道路附近部署月刃双人组🗡️×2（限时10秒·背刺×1.6）');
+}
+function placeReinforce(wx, wy) {
+  let near = false;
+  for (let p of ALL_PATH_POINTS) {
+    if (distXY(wx, wy, p.x, p.y) <= CELL * 2.5) { near = true; break; }
+  }
+  if (!near) { game.showToast('❌ 须在道路附近部署援军'); return false; }
+  const snap = snapToWalkable(wx, wy);
+  if (!snap) { game.showToast('❌ 水域/障碍密集，无法在此部署'); return false; }
+  wx = snap.x; wy = snap.y;
+  game.reinforces.push(new Reinforce(wx - 12, wy, wx - 12, wy));
+  game.reinforces.push(new Reinforce(wx + 12, wy, wx + 12, wy));
+  game.reinforceCooldown = 10;
+  game.reinforcePlacing = false;
+  game.onTutorialEvent('reinforced');
+  game.showToast('🗡️ 月刃双人组入场！（背刺被拦截的敌人×1.6伤害）');
+  return true;
+}
+function castHeroSkill() {
+  if (!game || !game.hero) return;
+  if (game.wave === 0) { game.showToast('月光之怒将在第1波开始后可用'); return; }
+  // 一代传承：英雄阵亡后月光之怒依旧可释放（英灵不灭）
+  if (game.hero.moonCd > 0) { game.showToast(`月光之怒冷却中：${Math.ceil(game.hero.moonCd)}秒`); return; }
+  game.heroSkillPlacing = true;
+  game.showToast('🌙 点击地图选择月光之怒的落点');
+}
+function toggleBestiary() { if (game) game.toggleBestiary(); }
+function zoomIn() { camera.zoomTo(1.2, window.innerWidth/2, window.innerHeight/2); }
+function zoomOut() { camera.zoomTo(1/1.2, window.innerWidth/2, window.innerHeight/2); }
+function resetCamera() { camera.reset(); }
+
+function startGameFromStory() {
+  const ss = document.getElementById('storyScreen');
+  if (ss) ss.style.display = 'none';
+  resizeCanvas();
+  camera.reset();
+  if (!game) game = new Game();
+  game.showPreviewButton();
+}
+
+// ==================== 输入（鼠标/触屏分离架构，复刻一代防"秒建"方案） ====================
+// 核心：触屏由touchend直接处理并preventDefault掐掉浏览器合成click（防止命中刚弹出的建造面板）；
+//       桌面由click处理并检查e.target.closest('.tower-float-panel')忽略面板上的点击；
+//       _suppressClick双保险吞掉漏网的合成click。
+let _downX = 0, _downY = 0, _moved = 0;
+let _suppressClick = false;
+let _holdTimer = null;
+let _holdFired = false;
+let touchDist = 0;
+let pinchMid = null;
+
+// 出怪口命中判定（一代机制）：⚠️预览钮(半径34) 或 传送门(半径0.9格)，均为距离判定而非格子判定
+function nearSpawnPoint(wx, wy) {
+  for (let s of SPAWNS) {
+    if (distXY(wx, wy, s.pos.x, s.pos.y) <= CELL * 0.9) return true;
+    if (distXY(wx, wy, s.pos.x, s.pos.y - 52) <= 34) return true;
+  }
+  return false;
+}
+function startHoldTimer(w) {
+  if (!game || !game.previewActive) return;
+  if (nearSpawnPoint(w.x, w.y)) {
+    _holdTimer = setTimeout(() => {
+      _holdFired = true;
+      if (game) game.startWaveEarly();
+    }, 700);
+  }
+}
+function cancelHold() { if (_holdTimer) { clearTimeout(_holdTimer); _holdTimer = null; } }
+
+// ---- 鼠标（桌面） ----
+viewport.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  _downX = e.clientX; _downY = e.clientY; _moved = 0; _holdFired = false; _suppressClick = false;
+  lastClient = { x: e.clientX, y: e.clientY };
+  camera.dragging = true;
+  camera.lastX = e.clientX; camera.lastY = e.clientY;
+  viewport.classList.add('grabbing');
+  startHoldTimer(camera.screenToWorld(e.clientX, e.clientY));
+});
+window.addEventListener('mousemove', (e) => {
+  mouseWorld = camera.screenToWorld(e.clientX, e.clientY);
+  if (!camera.dragging) return;
+  _moved = Math.max(_moved, Math.hypot(e.clientX - _downX, e.clientY - _downY));
+  if (_moved > 8) {
+    camera.x += e.clientX - camera.lastX;
+    camera.y += e.clientY - camera.lastY;
+    cancelHold();
+  }
+  camera.lastX = e.clientX; camera.lastY = e.clientY;
+});
+window.addEventListener('mouseup', () => {
+  camera.dragging = false;
+  viewport.classList.remove('grabbing');
+  cancelHold();
+});
+viewport.addEventListener('click', (e) => {
+  if (!game) return;
+  if (_suppressClick) { _suppressClick = false; return; }
+  if (e.target.closest('.reinforce-btn, .hero-skill-btn, .bestiary-btn, .bestiary-panel, .zoom-controls, .top-bar, .tower-panel, .tower-float-panel')) return;
+  if (_moved > 8) return;
+  handleClick(camera.screenToWorld(e.clientX, e.clientY));
+});
+
+// ---- 触屏 ----
+viewport.addEventListener('touchstart', (e) => {
+  _suppressClick = false;
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    _downX = t.clientX; _downY = t.clientY; _moved = 0; _holdFired = false;
+    lastClient = { x: t.clientX, y: t.clientY };
+    camera.dragging = true;
+    camera.lastX = t.clientX; camera.lastY = t.clientY;
+    startHoldTimer(camera.screenToWorld(t.clientX, t.clientY));
+  } else if (e.touches.length === 2) {
+    camera.dragging = false;
+    cancelHold();
+    touchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    pinchMid = { x: (e.touches[0].clientX + e.touches[1].clientX) / 2, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
+  }
+}, { passive: false });
+viewport.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (e.touches.length === 1 && camera.dragging) {
+    const t = e.touches[0];
+    _moved = Math.max(_moved, Math.hypot(t.clientX - _downX, t.clientY - _downY));
+    if (_moved > 8) {
+      camera.x += t.clientX - camera.lastX;
+      camera.y += t.clientY - camera.lastY;
+      cancelHold();
+    }
+    camera.lastX = t.clientX; camera.lastY = t.clientY;
+  } else if (e.touches.length === 2) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    const mid = { x: (e.touches[0].clientX + e.touches[1].clientX) / 2, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
+    if (touchDist > 0) {
+      const factor = d / touchDist;
+      const before = camera.screenToWorld(mid.x, mid.y);
+      camera.scale = Math.max(camera.minScale, Math.min(camera.maxScale, camera.scale * factor));
+      camera.x = mid.x - before.x * camera.scale + (mid.x - pinchMid.x);
+      camera.y = mid.y - before.y * camera.scale + (mid.y - pinchMid.y);
+    }
+    touchDist = d;
+    pinchMid = mid;
+    _moved = 999;
+  }
+}, { passive: false });
+viewport.addEventListener('touchend', (e) => {
+  if (!game || e.changedTouches.length !== 1) return;
+  if (e.target.closest('.reinforce-btn, .hero-skill-btn, .bestiary-btn, .bestiary-panel, .zoom-controls, .top-bar, .tower-panel, .tower-float-panel')) return;
+  camera.dragging = false;
+  if (_holdFired) { _holdFired = false; _suppressClick = true; e.preventDefault(); return; }
+  if (_holdTimer) cancelHold();
+  if (_moved > 8) { _suppressClick = true; _moved = 0; return; }
+  _suppressClick = true;
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  handleClick(camera.screenToWorld(t.clientX, t.clientY));
+}, { passive: false });
+viewport.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  camera.zoomTo(e.deltaY < 0 ? 1.12 : 1/1.12, e.clientX, e.clientY);
+}, { passive: false });
+viewport.addEventListener('contextmenu', (e) => e.preventDefault());
+
+function handleClick(w) {
+  const g = game;
+  // 1. 月光之怒落点
+  if (g.heroSkillPlacing) {
+    if (g.hero.castMoonFury(w.x, w.y)) g.heroSkillPlacing = false;
+    return;
+  }
+  // 2. 援军部署
+  if (g.reinforcePlacing) { placeReinforce(w.x, w.y); return; }
+  // 3. 兵营部署精灵
+  if (g.deployMode && g.deployTower) {
+    const gc = pixelToGrid(w.x, w.y);
+    if (inGrid(gc.r, gc.c) && isPathCell(gc.r, gc.c)) {
+      const pos = gridToPixel(gc.r, gc.c);
+      if (distXY(pos.x, pos.y, g.deployTower.x, g.deployTower.y) <= g.deployTower.getRangePx()) {
+        g.deployTower.setDeploy(pos.x, pos.y);
+        g.deployMode = false;
+        g.deployTower = null;
+        resetDeployButton();
+        g.onTutorialEvent('deployed');
+        g.showToast('⛳ 部署点已更新！');
+      } else {
+        g.showToast('❌ 超出兵营射程');
+      }
+    } else {
+      g.showToast('❌ 请点击路径格');
+    }
+    return;
+  }
+  // 4. 英雄相关：选中/移动/取消
+  const gc = pixelToGrid(w.x, w.y);
+  const clickedHero = g.hero && g.hero.state !== 'dead' && distXY(w.x, w.y, g.hero.x, g.hero.y) <= 30;
+  if (g.hero && g.hero.selected) {
+    if (clickedHero) { g.hero.selected = false; return; }   // 再点一次取消选中
+    // 点塔/出怪口/可建格时让位给对应交互
+    for (let t of g.towers) {
+      if (distXY(w.x, w.y, t.x, t.y) <= 30) {
+        g.hero.selected = false;
+        g.selectedTower = t;
+        g.showTowerPanel(t);
+        return;
+      }
+    }
+    if (nearSpawnPoint(w.x, w.y)) {
+      g.hero.selected = false;
+      g.onTutorialEvent('viewedWave');
+      const wi = document.getElementById('waveInfo');
+      if (wi) {
+        wi.textContent = g.wavePreviewText();
+        wi.style.display = 'block';
+        clearTimeout(g._wiTimer);
+        g._wiTimer = setTimeout(() => { wi.style.display = 'none'; }, 4000);
+      }
+      return;
+    }
+    // 点地面：英雄移动！（建造需先点英雄取消选中，防止误触）
+    if (!(inGrid(gc.r, gc.c) && getCellType(gc.r, gc.c) === '4')) {
+      g.hero.setMoveTarget(w.x, w.y);
+      return;
+    }
+    // 障碍格：仅取消选中
+    g.hero.selected = false;
+    return;
+  }
+  if (clickedHero) {
+    g.hero.selected = true;
+    g.selectedTower = null;
+    closePanel();
+    g.showToast('🧝‍♂️ 艾利丹：点击地图可移动');
+    return;
+  }
+  // 5. 点塔：面板
+  for (let t of g.towers) {
+    if (distXY(w.x, w.y, t.x, t.y) <= 30) {
+      g.selectedTower = t;
+      if (g.hero) g.hero.selected = false;
+      g.showTowerPanel(t);
+      return;
+    }
+  }
+  // 6. 出怪口（含⚠️预览钮）：显示波次信息
+  if (nearSpawnPoint(w.x, w.y)) {
+    g.onTutorialEvent('viewedWave');
+    const wi = document.getElementById('waveInfo');
+    if (wi) {
+      wi.textContent = g.wavePreviewText();
+      wi.style.display = 'block';
+      clearTimeout(g._wiTimer);
+      g._wiTimer = setTimeout(() => { wi.style.display = 'none'; }, 4000);
+    }
+    return;
+  }
+  // 7. 可建格：建造面板
+  if (inGrid(gc.r, gc.c) && isBuildable(gc.r, gc.c)) {
+    let occupied = false;
+    for (let t of g.towers) { if (t.gridR === gc.r && t.gridC === gc.c) { occupied = true; break; } }
+    if (!occupied) {
+      g.floatPanelCell = { r: gc.r, c: gc.c };
+      if (g.hero) g.hero.selected = false;
+      g.showFloatPanel(lastClient.x, lastClient.y);
+      return;
+    }
+  }
+  // 8. 空白：取消选中
+  if (g.hero) g.hero.selected = false;
+  g.selectedTower = null;
+  closePanel();
+  g.closeFloatPanel();
+}
+
+// ==================== 剧情界面小地图 ====================
+function drawStoryMap() {
+  const sc = document.getElementById('storyCanvas');
+  if (!sc) return;
+  const rect = sc.parentElement ? sc.parentElement.getBoundingClientRect() : { width: 560, height: 250 };
+  sc.width = Math.max(200, rect.width);
+  sc.height = Math.max(100, rect.height);
+  const sctx = sc.getContext('2d');
+  const s = Math.min(sc.width / MAP_W, sc.height / MAP_H);
+  const ox = (sc.width - MAP_W * s) / 2;
+  const oy = (sc.height - MAP_H * s) / 2;
+  for (let r = 0; r < MAP_H; r++) {
+    for (let c = 0; c < MAP_W; c++) {
+      const t = getCellType(r, c);
+      if (t === '0') sctx.fillStyle = '#14301f';
+      else if (t === '4') sctx.fillStyle = '#0c1f14';
+      else if (t === '3') sctx.fillStyle = '#1d3a3a';
+      else if (t === '5') sctx.fillStyle = '#1d4a5a';
+      else sctx.fillStyle = '#3a4a2a';
+      sctx.fillRect(ox + c * s, oy + r * s, s, s);
+    }
+  }
+  for (let sp of SPAWNS) {
+    sctx.fillStyle = '#ffe066';
+    sctx.font = `bold ${Math.max(12, s)}px sans-serif`;
+    sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+    sctx.fillText('🌀', ox + (sp.pos.x - OFFSET_X - CELL/2 + CELL/2) / CELL * s, oy + (sp.pos.y - OFFSET_Y) / CELL * s);
+  }
+  sctx.fillText('🏕️', ox + (BASES[0].pos.x - OFFSET_X) / CELL * s, oy + (BASES[0].pos.y - OFFSET_Y) / CELL * s);
+}
+
+// ==================== 主循环 ====================
+let lastTime = performance.now();
+function loop(now) {
+  let dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (game) game.update(dt);
+  updateDust(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ==================== 启动 ====================
+drawStoryMap();
+resizeCanvas();
+camera.reset();
+requestAnimationFrame(loop);
+</script>
+<script src="marks.js"></script>
+<script src="bridge.js"></script><script>window.__campaignBridge||function(){var s=document.createElement("script");s.src="bridge.js";document.head.appendChild(s);}();</script>
+</body>
+</html>
