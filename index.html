@@ -738,6 +738,127 @@
   .mk-class .mk-node-top b { font-size:12.5px; }
   .mk-class .mk-desc { font-size:11px; }
   .mk-tower .mk-desc { min-height:43px; }
+
+  /* 手机端：刻印改成单列大字卡，标题栏分两行，正文独立滚动 */
+  @media (max-width: 900px), (max-height: 600px) {
+    #upg { padding: 8px; }
+    #upg .up-box {
+      width: 100%;
+      height: calc(100vh - 16px);
+      height: calc(100dvh - 16px);
+      max-height: none;
+      border-radius: 14px;
+    }
+    #upg .up-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "title close" "stars reset";
+      align-items: center;
+      gap: 9px 10px;
+      padding: 13px 14px 12px;
+      background: rgba(255, 215, 120, .035);
+    }
+    #upg .up-title {
+      grid-area: title;
+      font-size: 18px;
+      line-height: 1.35;
+      letter-spacing: 1.5px;
+      white-space: nowrap;
+    }
+    #upg .up-stars { grid-area: stars; font-size: 12.5px; white-space: nowrap; }
+    #upg .up-stars b { font-size: 16px; }
+    #upg .up-reset {
+      grid-area: reset;
+      margin-left: 0;
+      justify-self: end;
+      min-height: 38px;
+      padding: 7px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    #upg .up-close {
+      grid-area: close;
+      justify-self: end;
+      width: 38px;
+      height: 38px;
+      font-size: 17px;
+    }
+    #upg .up-body {
+      display: block;
+      padding: 12px 12px 18px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 216, 100, .35) transparent;
+    }
+    #upg .up-body::-webkit-scrollbar { width: 5px; }
+    #upg .up-body::-webkit-scrollbar-thumb { background: rgba(255, 216, 100, .32); border-radius: 4px; }
+    #upg .mk-section-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 8px;
+      margin: 3px 2px 8px;
+      font-size: 15px;
+      line-height: 1.5;
+      letter-spacing: .5px;
+    }
+    #upg .mk-section-title span { margin-left: 0; font-size: 11.5px; line-height: 1.6; }
+    #upg .mk-towers + .mk-section-title { margin-top: 17px; }
+    #upg .mk-towers, #upg .mk-classes { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    #upg .mk-towers { margin-bottom: 0; }
+    #upg .mk-card {
+      min-width: 0;
+      padding: 12px 12px 13px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .038);
+    }
+    #upg .mk-card-head {
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 3px 10px;
+      margin-bottom: 8px;
+    }
+    #upg .mk-card-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      white-space: normal;
+    }
+    #upg .mk-card-name small { margin-left: 4px; font-size: 11.5px; }
+    #upg .mk-card-cost { padding-top: 1px; font-size: 12px; line-height: 1.5; }
+    #upg .mk-card .mk-node {
+      min-height: 46px;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #upg .mk-card .mk-node-top { align-items: baseline; gap: 8px; }
+    #upg .mk-card .mk-node-top b { font-size: 14px; line-height: 1.45; }
+    #upg .mk-card .mk-node-top span { flex-shrink: 0; font-size: 11.5px; line-height: 1.6; }
+    #upg .mk-card .mk-desc {
+      min-height: 0;
+      margin-top: 5px;
+      font-size: 12.5px;
+      line-height: 1.68;
+      color: #b6c9bd;
+    }
+    #upg .mk-node.locked { opacity: .68; }
+    #upg .up-foot {
+      padding: 10px 14px calc(11px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid rgba(255, 255, 255, .065);
+      font-size: 11.5px;
+      line-height: 1.6;
+      text-align: center;
+      color: #93a69a;
+      background: rgba(0, 0, 0, .14);
+    }
+  }
 </style>
 
 <div id="zoomers">
@@ -1146,7 +1267,8 @@ function upgRender() {
   const u=upgState(), avail=upgAvail();
   document.getElementById('upAvail').textContent=avail; document.getElementById('upTotal').textContent=upgTotalStars();
   const card=(gr,compact)=>{
-    let h='<section class="mk-card '+(compact?'mk-tower':'mk-class')+'" data-group="'+gr.k+'"><div class="mk-card-head"><div class="mk-card-name">'+gr.icon+' '+gr.name+' <small>'+gr.sub+'</small></div><div class="mk-card-cost">'+markCostText(gr)+' ⭐</div></div><div class="mk-levels">';
+    const sub = gr.sub || ({ hero:'英雄', moon:'主动技', reinf:'援兵' }[gr.k] || '');
+    let h='<section class="mk-card '+(compact?'mk-tower':'mk-class')+'" data-group="'+gr.k+'"><div class="mk-card-head"><div class="mk-card-name">'+gr.icon+' '+gr.name+(sub?' <small>'+sub+'</small>':'')+'</div><div class="mk-card-cost">'+markCostText(gr)+' ⭐</div></div><div class="mk-levels">';
     gr.tiers.forEach((t,i)=>{const done=i<u[gr.k], next=i===u[gr.k], can=next&&avail>=t.cost; const cls=done?'done':next?(can?'next':'locked'):'locked';
       h+='<div class="mk-node '+cls+'" data-k="'+gr.k+'" data-i="'+i+'"><div class="mk-node-top"><b>Lv.'+(i+1)+' '+(done?'<i>✓</i> ':'')+t.nm+'</b><span>'+(done?'已刻印':t.cost+' ⭐')+'</span></div><div class="mk-desc">'+t.desc+'</div></div>';
     });
