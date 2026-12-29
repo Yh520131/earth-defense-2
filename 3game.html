@@ -151,7 +151,7 @@
     <div class="story-chapter">【第2部 · 起源】【第1章：月辉翡翠谷】</div>
     <div class="story-title">第3关：哨站挽歌</div>
     <div class="story-divider"></div>
-<div class="story-text">队伍里手巧灵活的精灵制造出了一种奇妙的弹射杀伤性飞盾，能巧妙地利用弹性打击敌人。在发明武器的乐之余，我们到达了谷口。<br><br>谷口三座哨站，在一夜之间，两座没了消息。当你率军驰援最后的"鹿角哨"，迎接你的不是战友，而是从树影里窜出的兽群——有的伏低身躯，像在锁定猎物；有的披着泥浆般的甲壳，横冲直撞。它们的双眼泛着诡异的红光，原本温顺的森林生灵仿佛被某种力量驱成了腐化兽潮。这根本就不属于这个时代的产物，它到底是从哪里来的……来不及思考了！<br><br>鹿角哨哨长死前把一卷兽皮塞进你手里："小族长……母舰没死。它是座活的实验室……它在给我们的森林……做记号。"<br><br>失了神志的噬月斑虎和泥甲巨鳄已经窜出密林，赶快建立起防御，保护好这一座幸存的哨站！<br><br>战术提示：新塔<b>🪃飞盾塔</b>（110💰）链式弹射多目标、<b>可主动对空</b>，满级技能【盾击震荡】眩晕+【链盾展开】弹5个；<b>🦠孢炮兽</b>手比所有塔都长（5格炮击+感染），别让士兵扎堆给它白嫖，用🗡️月刃背刺或🧝‍♂️艾利丹切后排；<b>🦍菌化巨猿</b>越打越疯专拆兵营；<b>🐅噬月斑虎</b>会伏身蓄势0.65秒，随后越过前排扑猎3格内当前生命最低的我方单位——用眩晕打断蓄势，或在它落地前集火秒掉；<b>🐊泥甲巨鳄</b>开场自带480点泥甲，会先吸收直接伤害，破盾瞬间立刻沼尾横扫并眩晕周围士兵，8秒后重新凝甲，别把兵营全堆在它尾巴边！</div>
+<div class="story-text">队伍里手巧灵活的精灵制造出了一种奇妙的弹射杀伤性飞盾，能巧妙地利用弹性打击敌人。在发明武器的乐之余，我们到达了谷口。<br><br>谷口三座哨站，在一夜之间，两座没了消息。当你率军冲进最后的「鹿角哨」，只见塔门洞开，值守的精灵倒在血泊里，塔内只剩一盏摇曳的残灯——奄奄一息的哨长正靠着断墙喘息。窗外，兽群已经撞破栅栏，有的伏低身躯，像在锁定猎物；有的披着泥浆般的甲壳，横冲直撞。它们的双眼泛着诡异的红光，原本温顺的森林生灵仿佛被某种力量驱成了腐化兽潮。<br><br>你冲过去扶住他。哨长沾满泥浆和血的手死死攥住你的衣襟，把一卷染血的兽皮塞进你手里："小族长……母舰没死。它是座活的实验室……它在给我们的森林……做记号。"他的手垂了下去，目光却仍盯着塔外越来越近的兽潮。<br><br>失了神志的噬月斑虎和泥甲巨鳄已经窜出密林，赶快建立起防御，保护好这一座幸存的哨站！<br><br>战术提示：新塔<b>🪃飞盾塔</b>（110💰）链式弹射多目标、<b>可主动对空</b>，满级技能【盾击震荡】眩晕+【链盾展开】弹5个；<b>🦠孢炮兽</b>手比所有塔都长（5格炮击+感染），别让士兵扎堆给它白嫖，用🗡️月刃背刺或🧝‍♂️艾利丹切后排；<b>🦍菌化巨猿</b>越打越疯专拆兵营；🐅噬月斑虎要先正常行进4格才会开始寻找猎物；只扑1.25~3格外血量最低的单位，贴身时会正常撕咬。它伏身蓄势0.65秒——用眩晕打断，或在它出手前集火秒掉；🐊泥甲巨鳄开场自带480点泥甲，会先吸收直接伤害，破盾瞬间立刻沼尾横扫并眩晕周围士兵，8秒后重新凝甲，别把兵营全堆在它尾巴边！</div>
     <button class="story-start-btn" id="storyStartBtn" onclick="startGameFromStory()">进入地图</button>
   </div>
 </div>
@@ -429,8 +429,8 @@ const ENEMY_CFG = {
   gorilla: { name:'菌化巨猿', emoji:'🦍', maxHp:1150, speed:1.1*CELL, damage:[42,58], bounty:60, lifeCost:2, physDef:0.35, magDef:0, expReward:95, isFlying:false, isBoss:false,
     desc:'【拆营专家】重锤轰击42~58物理，对士兵/英雄/月刃额外+30%；【狂怒】每损失20%血量攻速+15%（最多叠4层+60%），血量<30%时再获移速+0.4格/秒——专拆兵营阵线，越打越疯。物甲35%。漏怪扣2❤️。' },
   // ==================== 月辉谷地的森林新怪：🐅噬月斑虎 / 🐊泥甲巨鳄 ====================
-  tiger: { name:'噬月斑虎', emoji:'🐅', maxHp:1000, speed:1.35*CELL, damage:[42,58], attackCycle:0.9, pounceDamage:[85,110], pounceRange:3, pounceWindup:0.65, pounceCooldown:5.5, pounceFirst:2.8, bounty:65, lifeCost:2, physDef:0.05, magDef:0.20, expReward:100, isFlying:false, isBoss:false,
-    desc:'【月影扑猎】每隔5.5秒伏身蓄势0.65秒，随后跃过前排拦截，扑向3格内当前生命最低的我方单位，造成85~110物理伤害；蓄势时被眩晕会打断并重置冷却。被拦截时用虎爪撕咬，每0.9秒造成42~58物理伤害。物甲5%＋魔甲20%，擅长绕过肉盾猎杀后排，留好眩晕或爆发。漏怪扣2❤️。' },
+  tiger: { name:'噬月斑虎', emoji:'🐅', maxHp:1000, speed:1.35*CELL, damage:[42,58], attackCycle:0.9, pounceDamage:[85,110], pounceRange:3, pounceWindup:0.65, pounceCooldown:5.5, pounceFirst:2.8, pounceMinTravel:4, pounceMinGap:1.25, bounty:65, lifeCost:2, physDef:0.05, magDef:0.20, expReward:100, isFlying:false, isBoss:false,
+    desc:'【月影扑猎】先在巢外正常行进4格，之后才会开始蓄势；与目标相距1.25~3格时，每隔5.5秒伏身蓄势0.65秒，随后跃过前排，扑向范围内当前生命最低的我方单位，造成85~110物理伤害；蓄势时被眩晕会打断并重置冷却；目标贴身时不会触发，改用虎爪撕咬。被拦截时用虎爪撕咬，每0.9秒造成42~58物理伤害。物甲5%＋魔甲20%，擅长绕过肉盾猎杀后排，留好眩晕或爆发。漏怪扣2❤️。' },
   croc: { name:'泥甲巨鳄', emoji:'🐊', maxHp:2400, shield:480, shieldRegen:8, damage:[68,96], attackCycle:1.2, tailDamage:[40,58], tailRadius:1.15, tailStun:0.8, bounty:140, lifeCost:3, physDef:0.35, magDef:0.15, expReward:230, isFlying:false, isBoss:false, uppercutImmune:true, knockbackImmune:true,
     desc:'【泥铠】出场时覆着480点泥甲护盾，优先吸收所有类型的直接伤害；护盾被击破后需8秒重新凝结，眩晕期间暂停凝结。【沼尾横扫】泥甲破裂的瞬间甩尾，对1.15格内所有我方单位造成40~58物理伤害，并使士兵、月刃、狼、熊眩晕0.8秒（艾利丹不会眩晕）。每1.2秒撕咬68~96物理。物甲35%＋魔甲15%，免疫处决与击退。漏怪扣3❤️。' },
 };
@@ -636,6 +636,7 @@ class Enemy {
     this.pounceTimer = this.type === 'tiger' ? (cfg.pounceFirst != null ? cfg.pounceFirst : (cfg.pounceCooldown || 5.5)) : 0;
     this.pounceWindup = 0;
     this.pounceTarget = null;
+    this.prowlDist = 0;   // 只累计正常行进的路程：从出怪口出来先走4格，才有资格发动月影扑猎
     this.maxMudShield = this.type === 'croc' ? (cfg.shield || 0) : 0;
     this.mudShield = this.maxMudShield;
     this.shieldRegenTimer = 0;
@@ -644,11 +645,16 @@ class Enemy {
   effPhysDef() { return Math.max(0, this.physDef - (this.shredTimer > 0 ? this.shredMul : 0)); }
 
   pickPounceTarget() {
+    // 先走出巢区：未正常行进满4格前，就算家门口的单位离出怪口很近也不得扑猎。
+    if (this.prowlDist < CELL * (this.cfg.pounceMinTravel || 4)) return null;
     const reach = CELL * (this.cfg.pounceRange || 3);
+    const minGap = CELL * (this.cfg.pounceMinGap || 1.25);
     const pool = [];
     for (let u of getAllUnits()) {
       if (!u || u.hp <= 0 || u.state === 'respawning' || u.state === 'dead') continue;
-      if (distXY(this.x, this.y, u.x, u.y) <= reach) pool.push(u);
+      const d = distXY(this.x, this.y, u.x, u.y);
+      // 留出一段距离才扑；贴身（或被拦截）时改用普通虎爪近战。
+      if (d >= minGap && d <= reach) pool.push(u);
     }
     if (!pool.length) return null;
     const others = pool.filter(u => u !== this.blocker);
@@ -906,8 +912,10 @@ class Enemy {
       if (this.pathIndex >= this.pathPoints.length - 1) { this.reachBase(); return; }
     } else if (d > 0.001) {
       const move = this.speed * dt;
-      this.x += (dx/d) * Math.min(move, d);
-      this.y += (dy/d) * Math.min(move, d);
+      const step = Math.min(move, d);
+      this.x += (dx/d) * step;
+      this.y += (dy/d) * step;
+      if (this.type === 'tiger') this.prowlDist += step;
     }
   }
 
