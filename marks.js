@@ -563,6 +563,10 @@
   }
   window.P2MARKS.install = function (g) {
     if (!g) return;
+    // bridge.js 每 400ms 会再次调用 install 来保持游戏引用同步。
+    // 同一个 Game 只需刷新配置；绝不能再次清空月击队列、流血层和计时器，
+    // 否则刚释放的月光之怒（强化后的月击）会在下一帧被清掉。
+    if (rt.game === g) { rt.cfg = readCfg(); return; }
     rt.game = g; rt.cfg = readCfg(); rt.moon = []; rt.clock = 0; rt.moonCtx = null; rt.dodge = 0; rt.capturing = false; rt.thornQueue = [];
     installProtos();
     g.__p2MarksInstalled = true;
