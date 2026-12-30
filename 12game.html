@@ -9341,7 +9341,7 @@ class Game {
       this.screenShake = 0.5;
     }
   }
-  bossIntro() { }
+  bossIntro() { if(window.__irvaIntro) window.__irvaIntro(this); }
   addDamageText(x, y, text, type) { this.damageTexts.push(new DamageText(x, y, text, type)); }
   showToast(msg) {
     const toast = document.getElementById('toast');
@@ -11920,6 +11920,7 @@ requestAnimationFrame(loop);
   // 伊尔瓦不是普通反派：树心是清醒的，腐化却操纵着她的枝条。前四个月相是“它”借她的口说话；
   // 核心碎裂后声音恢复温柔，最后一句遗言接回胜利文本里真正的终局。
   const IRVA_LINES={
+    prelude:'又一群提着灯火的小家伙，来替我松土了？……进来吧，森林很久没有新养分了。',
     awakening:'……孩子们？……不，别过来。我的根……已经不听使唤了。',
     entry:{
       2:'在这棵树下，所有声音都归我。……嘘，别再向我祈祷了。',
@@ -11952,6 +11953,7 @@ requestAnimationFrame(loop);
         '垂下来的不是枝，是我没能说出口的告别。……别抬头，孩子。'
       ]
     },
+    preBoss:'能走到最后一道根须前，倒比我想的更倔。……再过来，就永远留在这里做我的养分吧。',
     core:'……碎了。我的年轮……终于安静下来了。',
     empty:'……最后一点光，也熄了。孩子，把最后一发送进来吧。',
     lucid:[
@@ -11969,6 +11971,8 @@ requestAnimationFrame(loop);
   const SPEECH_SHOW=4.6;                 // 普通嘲讽 / 月相台词停留
   const LUCID_SHOW=5.1;                  // 清醒独白较长，多留半秒读完
   const OPENING_SHOW=5.2;
+  const PRELUDE_SHOW=5.0;                // 刚进入关卡时，远方圣树借林间回声说的一句嘲讽
+  const PREBOSS_SHOW=5.0;                // 最后常规波开始时的战前嘲讽
   function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
   function len(x,y){return Math.hypot(x,y);}
   function dist(x1,y1,x2,y2){return Math.hypot(x2-x1,y2-y1);}
@@ -12062,7 +12066,7 @@ requestAnimationFrame(loop);
       echo:{wave:-1,done:false,delay:5},echoSilence:{target:null,dur:0,last:null},
       finishing:0,finishMax:1.25,coreDown:false,screenFlash:0,phaseFlash:0,veilTick:0,
       spawnClock:0,spawnRounds:0,spawnedAdds:0,spawnLog:[],
-      voice:{text:'',timer:0,total:0,kind:'',last:'',nextIn:TAUNT_INTERVAL},
+      voice:{text:'',timer:0,total:0,kind:'',last:'',nextIn:TAUNT_INTERVAL},introSaid:false,preBossSaid:false,
       _waveTimerSeen:0,lastShot:null,omega:0,startedRealAt:performance.now()
     };
   }
@@ -12361,6 +12365,16 @@ requestAnimationFrame(loop);
     const line=list[Math.floor(Math.random()*list.length)];
     sayIrva(g,B,line,lucid?LUCID_SHOW:SPEECH_SHOW,lucid?'lucid':'taunt',lucid?LUCID_INTERVAL:TAUNT_INTERVAL);
   }
+  // 开局嘲讽：startGameFromStory / restartGame 会在进入地图 1.2 秒后调用 bossIntro。
+  // 此时圣树还未苏醒，B.active=false：只播一次环境低语，不进入战斗台词轮转。
+  function irvaIntro(g){
+    const B=ensureBoss(g);
+    if(!B||B.started||B.won||B.introSaid||g.gameOver||g.gameWon)return false;
+    B.introSaid=true;
+    sayIrva(g,B,IRVA_LINES.prelude,PRELUDE_SHOW,'prelude',0);
+    return true;
+  }
+  window.__irvaIntro=irvaIntro;
 
   function tickVisuals(g,B,dt){
     tickVoice(g,B,dt);
@@ -12599,6 +12613,12 @@ requestAnimationFrame(loop);
       }
       origUpdate.call(this,dt);
       if(this.gameOver){return;}
+      // 最后一条常规防线（W26）刚展开时，让伊尔瓦隔着树冠嘲讽一次；每个新局只触发一次。
+      // 这时 B.started 仍为 false，不进入 BOSS 技能与常驻台词计时；清场后仍按原流程立即开战。
+      if(!B.started&&!B.won&&!B.preBossSaid&&this.wave===TOTAL_WAVES-1&&(this.state==='spawning'||this.state==='fighting')){
+        B.preBossSaid=true;
+        sayIrva(this,B,IRVA_LINES.preBoss,PREBOSS_SHOW,'preBoss',0);
+      }
       // 常规波最后一波为W26（TOTAL_WAVES-1）；清场后直接进入W27圣树BOSS波，不经过旧版预告倒计时。
       if(!B.started&&!B.won&&(this.wave===TOTAL_WAVES-1||this.wave===TOTAL_WAVES)&&this.state==='fighting'&&this.enemies.length===0&&this.lives>0&&this.wave>0){startBoss12(this);}
       if(this.boss12)syncUI(this,B);
@@ -12664,7 +12684,7 @@ requestAnimationFrame(loop);
   // 给测试与后续维护的只读账本
   window.BOSS12_INFO={MAXHP,SHOT_COUNT,SHOT_DAMAGE,RELAY_COOLDOWN,MANUAL:true,PHASES,POWER,echoType:echoType,phaseInfo:phaseInfo,
     REINFORCEMENT:{interval:BOSS_WAVE_SPAWN.interval,firstSpawnAt:BOSS_WAVE_SPAWN.firstSpawnAt,perRound:BOSS_WAVE_SPAWN.perRound,routes:BOSS_WAVE_SPAWN.routes.slice(),weightTotal:BOSS_WAVE_SPAWN.weightTotal,tiers:Object.assign({},BOSS_WAVE_SPAWN.tiers),pool:BOSS_WAVE_SPAWN.pool.map(p=>Object.assign({},p))},
-    VOICE:{tauntInterval:TAUNT_INTERVAL,lucidInterval:LUCID_INTERVAL,openingShow:OPENING_SHOW,tauntShow:SPEECH_SHOW,lucidShow:LUCID_SHOW,framework:'bossSay/drawBossSpeech'},
+    VOICE:{tauntInterval:TAUNT_INTERVAL,lucidInterval:LUCID_INTERVAL,openingShow:OPENING_SHOW,tauntShow:SPEECH_SHOW,lucidShow:LUCID_SHOW,preludeShow:PRELUDE_SHOW,preBossShow:PREBOSS_SHOW,framework:'bossSay/drawBossSpeech'},
     AIDAN:{framework:'heroSay/drawHeroSpeech',defaultShow:AIDAN_TIP_TIME},
     LINES:IRVA_LINES,rollBossWaveType:rollBossWaveType};
 
