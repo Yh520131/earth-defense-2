@@ -431,7 +431,7 @@ const ENEMY_CFG = {
   // ==================== 月辉谷地的森林新怪：🐅噬月斑虎 / 🐊泥甲巨鳄 ====================
   tiger: { name:'噬月斑虎', emoji:'🐅', maxHp:1000, speed:1.35*CELL, damage:[42,58], attackCycle:0.9, pounceDamage:[85,110], pounceRange:3, pounceWindup:0.65, pounceCooldown:5.5, pounceFirst:2.8, pounceMinTravel:4, pounceMinGap:1.25, bounty:65, lifeCost:2, physDef:0.05, magDef:0.20, expReward:100, isFlying:false, isBoss:false,
     desc:'【月影扑猎】先在巢外正常行进4格，之后才会开始蓄势；与目标相距1.25~3格时，每隔5.5秒伏身蓄势0.65秒，随后跃过前排，扑向范围内当前生命最低的我方单位，造成85~110物理伤害；蓄势时被眩晕会打断并重置冷却；目标贴身时不会触发，改用虎爪撕咬。被拦截时用虎爪撕咬，每0.9秒造成42~58物理伤害。物甲5%＋魔甲20%，擅长绕过肉盾猎杀后排，留好眩晕或爆发。漏怪扣2❤️。' },
-  croc: { name:'泥甲巨鳄', emoji:'🐊', maxHp:2400, shield:480, shieldRegen:8, damage:[68,96], attackCycle:1.2, tailDamage:[40,58], tailRadius:1.15, tailStun:0.8, bounty:140, lifeCost:3, physDef:0.35, magDef:0.15, expReward:230, isFlying:false, isBoss:false, uppercutImmune:true, knockbackImmune:true,
+  croc: { name:'泥甲巨鳄', emoji:'🐊', maxHp:2400, speed:0.55*CELL, shield:480, shieldRegen:8, damage:[68,96], attackCycle:1.2, tailDamage:[40,58], tailRadius:1.15, tailStun:0.8, bounty:140, lifeCost:3, physDef:0.35, magDef:0.15, expReward:230, isFlying:false, isBoss:false, uppercutImmune:true, knockbackImmune:true,
     desc:'【泥铠】出场时覆着480点泥甲护盾，优先吸收所有类型的直接伤害；护盾被击破后需8秒重新凝结，眩晕期间暂停凝结。【沼尾横扫】泥甲破裂的瞬间甩尾，对1.15格内所有我方单位造成40~58物理伤害，并使士兵、月刃、狼、熊眩晕0.8秒（艾利丹不会眩晕）。每1.2秒撕咬68~96物理。物甲35%＋魔甲15%，免疫处决与击退。漏怪扣3❤️。' },
 };
 const ENEMY_TIER = { spore:'normal', scorp:'normal', beetle:'normal', lizard:'special', bat:'normal', boar:'normal', treant:'special', bloom:'special', worm:'normal', sporeMortar:'special', gorilla:'elite', tiger:'elite', croc:'big' };
