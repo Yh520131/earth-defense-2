@@ -270,6 +270,25 @@
       };
       P.prototype.__p2MarksRespawn = true;
     });
+    // 原版兵营在“全员同时倒地”时会把三人的重整计时统一成最大值。
+    // 这会把先倒、已经按强化缩减过的士兵又拉回满时长；这里只保护强化生效时的个人计时。
+    if (typeof Barracks !== 'undefined' && Barracks.prototype && typeof Barracks.prototype.update === 'function' && !Barracks.prototype.__p2MarksTimedSquad) {
+      const origBarracksUpdate = Barracks.prototype.update;
+      Barracks.prototype.update = function (dt) {
+        const before = (this.soldiers || []).map(s => s && s.state === 'respawning' ? s.respawnTimer : null);
+        const ret = origBarracksUpdate.apply(this, arguments);
+        if (n('barracks') >= 1 && isFinite(dt) && dt > 0) {
+          for (let i = 0; i < before.length; i++) {
+            const s = this.soldiers[i];
+            if (before[i] !== null && s && s.state === 'respawning') {
+              s.respawnTimer = Math.max(0, before[i] - dt);
+            }
+          }
+        }
+        return ret;
+      };
+      Barracks.prototype.__p2MarksTimedSquad = true;
+    }
     // ---------- 月桂圣坛光环 / 金矿场：丰饶 ----------
     installSupportHooks();
     // ---------- 每帧计时、流血、月击 ----------
