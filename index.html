@@ -723,6 +723,7 @@
   .mk-card-name { font-size:13px; color:#fff0bf; font-weight:bold; white-space:nowrap; }
   .mk-card-name small { font-size:10px; color:#a8bbac; font-weight:normal; margin-left:2px; }
   .mk-card-cost { font-size:10px; color:#e7c55f; white-space:nowrap; }
+  .mk-card-desc { font-size:11px; line-height:1.55; color:#d6c387; margin:-1px 0 7px; }
   .mk-node { padding:7px 9px; margin-top:6px; border-radius:8px; cursor:pointer; border:1px solid rgba(255,255,255,.075); background:rgba(255,255,255,.018); transition:all .14s; }
   .mk-node:hover { border-color:rgba(255,212,59,.42); }
   .mk-node-top { display:flex; justify-content:space-between; gap:5px; align-items:center; }
@@ -830,6 +831,7 @@
     }
     #upg .mk-card-name small { margin-left: 4px; font-size: 11.5px; }
     #upg .mk-card-cost { padding-top: 1px; font-size: 12px; line-height: 1.5; }
+    #upg .mk-card-desc { margin: 4px 0 5px; font-size: 13px; line-height: 1.62; color: #e0cb88; }
     #upg .mk-card .mk-node {
       min-height: 46px;
       margin-top: 8px;
@@ -1268,7 +1270,7 @@ function upgRender() {
   document.getElementById('upAvail').textContent=avail; document.getElementById('upTotal').textContent=upgTotalStars();
   const card=(gr,compact)=>{
     const sub = gr.sub || ({ hero:'英雄', moon:'主动技', reinf:'援兵' }[gr.k] || '');
-    let h='<section class="mk-card '+(compact?'mk-tower':'mk-class')+'" data-group="'+gr.k+'"><div class="mk-card-head"><div class="mk-card-name">'+gr.icon+' '+gr.name+(sub?' <small>'+sub+'</small>':'')+'</div><div class="mk-card-cost">'+markCostText(gr)+' ⭐</div></div><div class="mk-levels">';
+    let h='<section class="mk-card '+(compact?'mk-tower':'mk-class')+'" data-group="'+gr.k+'"><div class="mk-card-head"><div class="mk-card-name">'+gr.icon+' '+gr.name+(sub?' <small>'+sub+'</small>':'')+'</div><div class="mk-card-cost">'+markCostText(gr)+' ⭐</div></div>'+(gr.desc?'<div class="mk-card-desc">'+gr.desc+'</div>':'')+'<div class="mk-levels">';
     gr.tiers.forEach((t,i)=>{const done=i<u[gr.k], next=i===u[gr.k], can=next&&avail>=t.cost; const cls=done?'done':next?(can?'next':'locked'):'locked';
       h+='<div class="mk-node '+cls+'" data-k="'+gr.k+'" data-i="'+i+'"><div class="mk-node-top"><b>Lv.'+(i+1)+' '+(done?'<i>✓</i> ':'')+t.nm+'</b><span>'+(done?'已刻印':t.cost+' ⭐')+'</span></div><div class="mk-desc">'+t.desc+'</div></div>';
     });
