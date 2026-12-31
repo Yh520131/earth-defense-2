@@ -94,9 +94,11 @@
         const k = kindOf(source);
         if (k === 'physical' && n('physical') >= 1) {
           const lv = n('physical'), rate = lv >= 2 ? 0.18 : 0.12, max = lv >= 2 ? 2 : 1;
-          const layer = { dps: ret * rate, left: 3, acc: 0 };
+          // 溢出层可能还留着不足 1 点的零头；把零头交给新层，不能随旧层一起丢掉。
+          let carry = 0;
           this.__p2Bleed = this.__p2Bleed || [];
-          if (this.__p2Bleed.length >= max) this.__p2Bleed.shift();
+          if (this.__p2Bleed.length >= max) carry = this.__p2Bleed.shift().acc || 0;
+          const layer = { dps: ret * rate, left: 3, acc: carry };
           this.__p2Bleed.push(layer);
         }
         if (k === 'magic' && n('magic') >= 1 && !(this.isBoss || this.cfg.isBoss) &&
@@ -449,9 +451,15 @@
             e.takeDamage(amount, 'true', null, true);
           }
         }
-        l.left -= dt;
+        l.left = Math.max(0, l.left - dt);
+        // 到期时不足1点的零头按四舍五入结算：≥0.5补足整1点，<0.5舍去。
+        // 原版单次伤害会把任何正零头抬成1点，所以只能在这里判断一次，避免每帧被抬高。
+        if (l.left <= 0 && (l.acc || 0) >= 0.5 && e.alive && e.hp > 0) {
+          e.takeDamage(l.acc, 'true', null, true);
+          l.acc = 0;
+        }
       }
-      e.__p2Bleed = e.__p2Bleed.filter(l => l.left > 0);
+      e.__p2Bleed = e.__p2Bleed.filter(l => l.left > 0 && e.alive && e.hp > 0);
     }
   }
   // ====== 荆棘顺藤 ======
