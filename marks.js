@@ -506,10 +506,15 @@
       if (th.__p2Seen.has(e)) continue;
       th.__p2Seen.add(e);
       const pts = e.pathPoints;
-      let idx = pts.indexOf(th.cells[0]);
-      for (const c of th.cells) { const k = pts.indexOf(c); if (k >= 0 && (idx < 0 || k < idx)) idx = k; }
+      // 每条出怪路线各自生成一份坐标对象：A路与B路可能经过同一格却不是同一个对象。
+      // 用坐标匹配路线格，不能只用 indexOf 比较对象引用，否则换条路来的敌人踩到荆棘不会生长。
+      const sameCell = (a, b) => a && b && Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01;
+      let idx = -1;
+      for (let i = 0; i < pts.length; i++) {
+        if (th.cells.some(c => sameCell(c, pts[i]))) { idx = i; break; }
+      }
       const prev = pts[idx - 1];
-      if (idx > 0 && prev && !th.cells.includes(prev)) { th.cells.push(prev); th.__p2Grown = (th.__p2Grown || 0) + 1; }
+      if (idx > 0 && prev && !th.cells.some(c => sameCell(c, prev))) { th.cells.push(prev); th.__p2Grown = (th.__p2Grown || 0) + 1; }
     }
   }
   // ====== 月刃：先手影袭 / 影跃 / 三日月（三日月由 placeReinforce 处理） ======
