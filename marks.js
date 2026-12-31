@@ -596,7 +596,10 @@
         GoldMineTower.prototype.getIncome = function () {
           const base = oi.call(this);
           const lv = n('support');
-          return lv >= 2 ? Math.round(base * 1.30) : lv >= 1 ? Math.round(base * 1.15) : base;
+          // 金矿每档基础产量只有3/5/7/9。不能四舍五入到整数，否则1★的3→3被吃掉、
+          // 2★的3→4又凭空多给；保留两位小数，HUD仍照常向下取整显示，钱数可精确累计。
+          const raw = lv >= 2 ? base * 1.30 : lv >= 1 ? base * 1.15 : base;
+          return Math.round(raw * 100) / 100;
         };
         GoldMineTower.prototype.__p2MarksMine = true;
       }
