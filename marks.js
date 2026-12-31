@@ -144,13 +144,23 @@
       };
     }
     // ---------- 玩家承伤：炮火压制减伤 ----------
+    // 有些远程敌人让 SpitProjectile 代替自己造成伤害（source为空或炮弹本身），
+    // 此时真正的开炮者在 source.enemy 上。沿所属敌人取压制，不能只查 source 本身。
+    const suppressionOf = function (source) {
+      if (!source) return null;
+      const own = source.__p2Suppress;
+      if (own && own.until > rt.clock) return own;
+      const owner = source.enemy && source.enemy.__p2Suppress;
+      return owner && owner.until > rt.clock ? owner : null;
+    };
     ['ElfSoldier', 'Reinforce', 'GenieMerc', 'MinerWorker', 'WolfUnit', 'BearUnit', 'MechTower'].forEach(function (name) {
       let P;
       try { P = eval(name); } catch (e) { return; }
       if (!P || !P.prototype || typeof P.prototype.takeDamage !== 'function' || P.prototype.__p2MarksTake) return;
       const orig = P.prototype.takeDamage;
       P.prototype.takeDamage = function (dmg, type, source) {
-        if (typeof dmg === 'number' && source && source.__p2Suppress && source.__p2Suppress.until > rt.clock) dmg *= 1 - source.__p2Suppress.pct;
+        const sup = suppressionOf(source);
+        if (typeof dmg === 'number' && sup) dmg *= 1 - sup.pct;
         return orig.call(this, dmg, type, source);
       };
       P.prototype.__p2MarksTake = true;
@@ -160,7 +170,8 @@
       const HP = Hero.prototype;
       HP.__origTake = HP.takeDamage;
       HP.takeDamage = function (dmg, type, source) {
-        if (source && source.__p2Suppress && source.__p2Suppress.until > rt.clock) dmg *= 1 - source.__p2Suppress.pct;
+        const sup = suppressionOf(source);
+        if (sup) dmg *= 1 - sup.pct;
         if (n('hero') < 2) {
           return HP.__origTake.call(this, dmg, type, source);
         }
