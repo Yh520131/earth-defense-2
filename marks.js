@@ -101,8 +101,11 @@
           const layer = { dps: ret * rate, left: 3, acc: carry };
           this.__p2Bleed.push(layer);
         }
-        if (k === 'magic' && n('magic') >= 1 && !(this.isBoss || this.cfg.isBoss) &&
-            !this.controlImmune && !this.knockbackImmune && !this.onRail && this.pathPoints && this.pathIndex != null) {
+        // 免疫标记有的怪写在实例上、有的只写在 cfg 上；两种都要尊重。
+        // immuneKnock 与游戏其他位移技能使用同一判定，不能把它当成可被星门传回的普通怪。
+        const _ic = this.cfg || {};
+        if (k === 'magic' && n('magic') >= 1 && !(this.isBoss || _ic.isBoss || _ic.controlImmune || _ic.knockbackImmune || _ic.immuneKnock || this.controlImmune || this.knockbackImmune || this.immuneKnock) &&
+            !this.onRail && this.pathPoints && this.pathIndex != null) {
           const lv = n('magic'), p = lv >= 2 ? 0.12 : 0.08, back = lv >= 2 ? 3 : 2, cd = lv >= 2 ? 6 : 8;
           if ((this.__p2WarpAt || 0) <= rt.clock && this.pathIndex > 0 && Math.random() < p) {
             // 放逐是从拦截中挣脱离场：同时解除双方的交战关系，下一帧不能还被原拦路者拖住。
