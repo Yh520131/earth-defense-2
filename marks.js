@@ -36,11 +36,11 @@
       { cost: 1, nm: '月潮', desc: '月怒期间每击杀 1 个敌人，本轮额外追加 1 道月击，单次施放最多追加 8 道；追加月击的击杀也会继续触发。' },
       { cost: 3, nm: '月落无遗', desc: '月击逐道追向落区内仍存活的敌人，不再砸空地；落区清空后剩余月击停止，不会向圈外转火。' }
     ] },
-    { k: 'reinf', icon: '🗡️', name: '月刃突击队', tiers: [
-      { cost: 1, nm: '先手影袭', desc: '每名月刃队员每次被召唤后的第一次攻击，即使目标未被拦截，也按背刺结算（伤害 ×1.6）。' },
-      { cost: 1, nm: '月影替身', desc: '每名队员第一次受到致命伤害时化作月影，继续攻击和拦截 3 秒；每名队员每次被召唤只触发一次。' },
+    { k: 'reinf', icon: '🗡️', name: '月刃突击队', desc: '强化了援兵的装备，增加了生命值并额外增援一人。', tiers: [
+      { cost: 1, nm: '先手影袭', desc: '每名月刃队员每次被召唤后的第一次攻击，即使目标未被拦截，也按背刺结算（伤害 ×1.6）；同时生命上限提高至108。' },
+      { cost: 1, nm: '月影替身', desc: '每名队员第一次受到致命伤害时化作月影，继续攻击和拦截 3 秒；每名队员每次被召唤只触发一次；攻击力提高15%。' },
       { cost: 2, nm: '影跃', desc: '用背刺击杀敌人后，立刻跃到 2 格内另一名敌人背后，下一击也按背刺结算；每名队员每次被召唤最多一次。' },
-      { cost: 3, nm: '三日月', desc: '每次召集额外加入 1 名满状态的月刃队员：月刃双人组→三人组。' }
+      { cost: 3, nm: '三日月', desc: '每次召集额外加入 1 名满状态的月刃队员：月刃双人组→三人组；护甲提高至40%，生命上限提高至165。' }
     ] }
   ];
   window.P2MARKS = { META, GROUPS, keys: META.map(x => x.k).concat(GROUPS.map(x => x.k)) };
@@ -237,16 +237,30 @@
         return ou.call(this, dt);
       };
       // 默认不触发旧 bridge 加成的英雄单位额外扫描；新效果全部由本文件负责。
+      // 月刃的星辉强化除四档特技外，也重新接入装备成长：
+      // 生命 +20%（90→108）、攻击 +15%（20–26→23–30）、末档护甲40%与生命165。
+      function applyReinforceGear(r) {
+        const lv = n('reinf');
+        if (!r || lv < 1) return;
+        r.maxHp = lv >= 4 ? 165 : 108;
+        r.hp = r.maxHp;
+        if (lv >= 2) r.damage = [Math.round(20 * 1.15), Math.round(26 * 1.15)];
+        if (lv >= 4) r.armor = 0.40;
+        r.__p2GearLv = lv;
+      }
       window.__p2PlaceReinforceOrig = window.placeReinforce;
       if (typeof window.placeReinforce === 'function') {
         window.placeReinforce = function (wx, wy) {
           const before = G().reinforces.length;
           const ok = window.__p2PlaceReinforceOrig.apply(this, arguments);
-          if (ok && n('reinf') >= 4 && G().reinforces.length === before + 2) {
+          if (!ok) return ok;
+          const fresh = G().reinforces.slice(before);
+          for (const member of fresh) applyReinforceGear(member);
+          if (n('reinf') >= 4 && fresh.length === 2) {
             // 原函数会把坐标吸附到可行走点；按实际入场位置补第三名，保证满状态落地。
-            const right = G().reinforces[before + 1];
+            const right = fresh[1];
             const r = new Reinforce(right.x + 24, right.y, right.x + 24, right.y);
-            r.full = true; G().reinforces.push(r);
+            r.full = true; applyReinforceGear(r); G().reinforces.push(r);
             if (G().showToast) G().showToast('🗡️ 三日月！月刃三人组入场！');
           }
           return ok;
@@ -439,8 +453,9 @@
       if (!st.volley || !st.volley.alive) { rt.moon.splice(i, 1); continue; }
       st.delay -= dt;
       if (st.delay > 0) continue;
-      if (st.removed) { rt.moon.splice(i, 1); continue; }
-      if (n('moon') >= 3) {
+      // 月落无遗按每道月击落地时的战场重新索敌。施放瞬间落区为空，不应把仍在等待的月击永久标记删除（敌人可能在落地前进入落区）。
+      if (st.removed && n('moon') < 3) { rt.moon.splice(i, 1); continue; }
+      if (n('moon') >= 3) { st.removed = false;
         const v = st.volley, list = [];
         for (const e of g.enemies) if (e.alive && e.hp > 0 && distXY(e.x, e.y, v.cx, v.cy) <= CELL * 1.6) list.push(e);
         if (!list.length) {
