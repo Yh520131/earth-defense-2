@@ -151,7 +151,7 @@
     <div class="story-chapter">【第2部 · 起源】【第1章：月辉翡翠谷】</div>
     <div class="story-title">第3关：哨站挽歌</div>
     <div class="story-divider"></div>
-<div class="story-text">队伍里手巧灵活的精灵制造出了一种奇妙的弹射杀伤性飞盾，能巧妙地利用弹性打击敌人。在发明武器的乐之余，我们到达了谷口。<br><br>谷口三座哨站，在一夜之间，两座没了消息。当你率军冲进最后的「鹿角哨」，只见塔门洞开，值守的精灵倒在血泊里，塔内只剩一盏摇曳的残灯——奄奄一息的哨长正靠着断墙喘息。窗外，兽群已经撞破栅栏，有的伏低身躯，像在锁定猎物；有的披着泥浆般的甲壳，横冲直撞。它们的双眼泛着诡异的红光，原本温顺的森林生灵仿佛被某种力量驱成了腐化兽潮。<br><br>你冲过去扶住他。哨长沾满泥浆和血的手死死攥住你的衣襟，把一卷染血的兽皮塞进你手里："小族长……母舰没死。它是座活的实验室……它在给我们的森林……做记号。"他的手垂了下去，目光却仍盯着塔外越来越近的兽潮。<br><br>失了神志的噬月斑虎和泥甲巨鳄已经窜出密林，赶快建立起防御，保护好这一座幸存的哨站！<br><br>战术提示：新塔<b>🪃飞盾塔</b>（110💰）链式弹射多目标、<b>可主动对空</b>，满级技能【盾击震荡】眩晕+【链盾展开】弹5个；<b>🦠孢炮兽</b>手比所有塔都长（5格炮击+感染），别让士兵扎堆给它白嫖，用🗡️月刃背刺或🧝‍♂️艾利丹切后排；<b>🦍菌化巨猿</b>越打越疯专拆兵营；🐅噬月斑虎要先正常行进4格才会开始寻找猎物；只扑1.25~3格外血量最低的单位，贴身时会正常撕咬。它伏身蓄势0.65秒——用眩晕打断，或在它出手前集火秒掉；🐊泥甲巨鳄开场自带480点泥甲，会先吸收直接伤害，破盾瞬间立刻沼尾横扫并眩晕周围士兵，8秒后重新凝甲，别把兵营全堆在它尾巴边！</div>
+<div class="story-text">队伍里手巧灵活的精灵制造出了一种奇妙的弹射杀伤性飞盾，能巧妙地利用弹性打击敌人。在发明武器的乐之余，我们到达了谷口。<br><br>谷口三座哨站，在一夜之间，两座没了消息。当你率军冲进最后的「鹿角哨」，只见塔门洞开，值守的精灵倒在血泊里，塔内只剩一盏摇曳的残灯——奄奄一息的哨长正靠着断墙喘息。窗外，兽群已经撞破栅栏，有的双眼赤红、伏低身子发出低吼，双爪在泥地上刨出深痕；有的披着泥浆般的甲壳，横冲直撞。它们的双眼泛着诡异的红光，原本温顺的森林生灵仿佛被某种力量驱成了腐化兽潮。<br><br>你冲过去扶住他。哨长沾满泥浆和血的手死死攥住你的衣襟，把一卷染血的兽皮塞进你手里："小族长……母舰没死。它是座活的实验室……它在给我们的森林……做记号。"他的手垂了下去，目光却仍盯着塔外越来越近的兽潮。<br><br>失了神志的噬月斑虎和泥甲巨鳄已经窜出密林，赶快建立起防御，保护好这一座幸存的哨站！<br><br>战术提示：新塔<b>🪃飞盾塔</b>（110💰）链式弹射多目标、<b>可主动对空</b>，满级技能【盾击震荡】眩晕+【链盾展开】弹5个；<b>🦠孢炮兽</b>手比所有塔都长（5格炮击+感染），别让士兵扎堆给它白嫖，用🗡️月刃背刺或🧝‍♂️艾利丹切后排；<b>🦍菌化巨猿</b>越打越疯专拆兵营；🐅噬月斑虎1000血，被拦住后会双爪连击，每0.9秒连续挥出两爪，每爪42~58物理；精灵士兵近战攻击时有50%概率被它闪避并遭到一次42~58反击，别只靠兵营硬围；🛡️它物甲0%、魔甲30%。🐊泥甲巨鳄2100血，出场自带480点泥甲，单次伤害超过剩余护盾时只破盾、溢出部分完全免疫，且泥甲破碎后不再恢复；它每1.2秒对周围1.15格造成40~58物理伤害，破盾瞬间的沼尾横扫还会眩晕周围士兵0.8秒。别让士兵一直站在它身边，用远程塔消耗泥甲！</div>
     <button class="story-start-btn" id="storyStartBtn" onclick="startGameFromStory()">进入地图</button>
   </div>
 </div>
@@ -429,10 +429,10 @@ const ENEMY_CFG = {
   gorilla: { name:'菌化巨猿', emoji:'🦍', maxHp:1150, speed:1.1*CELL, damage:[42,58], bounty:60, lifeCost:2, physDef:0.35, magDef:0, expReward:95, isFlying:false, isBoss:false,
     desc:'【拆营专家】重锤轰击42~58物理，对士兵/英雄/月刃额外+30%；【狂怒】每损失20%血量攻速+15%（最多叠4层+60%），血量<30%时再获移速+0.4格/秒——专拆兵营阵线，越打越疯。物甲35%。漏怪扣2❤️。' },
   // ==================== 月辉谷地的森林新怪：🐅噬月斑虎 / 🐊泥甲巨鳄 ====================
-  tiger: { name:'噬月斑虎', emoji:'🐅', maxHp:1000, speed:1.35*CELL, damage:[42,58], attackCycle:0.9, pounceDamage:[85,110], pounceRange:3, pounceWindup:0.65, pounceCooldown:5.5, pounceFirst:2.8, pounceMinTravel:4, pounceMinGap:1.25, bounty:65, lifeCost:2, physDef:0.05, magDef:0.20, expReward:100, isFlying:false, isBoss:false,
-    desc:'【月影扑猎】先在巢外正常行进4格，之后才会开始蓄势；与目标相距1.25~3格时，每隔5.5秒伏身蓄势0.65秒，随后跃过前排，扑向范围内当前生命最低的我方单位，造成85~110物理伤害；蓄势时被眩晕会打断并重置冷却；目标贴身时不会触发，改用虎爪撕咬。被拦截时用虎爪撕咬，每0.9秒造成42~58物理伤害。物甲5%＋魔甲20%，擅长绕过肉盾猎杀后排，留好眩晕或爆发。漏怪扣2❤️。' },
-  croc: { name:'泥甲巨鳄', emoji:'🐊', maxHp:2400, speed:0.55*CELL, shield:480, shieldRegen:8, damage:[68,96], attackCycle:1.2, tailDamage:[40,58], tailRadius:1.15, tailStun:0.8, bounty:140, lifeCost:3, physDef:0.35, magDef:0.15, expReward:230, isFlying:false, isBoss:false, uppercutImmune:true, knockbackImmune:true,
-    desc:'【泥铠】出场时覆着480点泥甲护盾，优先吸收所有类型的直接伤害；护盾被击破后需8秒重新凝结，眩晕期间暂停凝结。【沼尾横扫】泥甲破裂的瞬间甩尾，对1.15格内所有我方单位造成40~58物理伤害，并使士兵、月刃、狼、熊眩晕0.8秒（艾利丹不会眩晕）。每1.2秒撕咬68~96物理。物甲35%＋魔甲15%，免疫处决与击退。漏怪扣3❤️。' },
+  tiger: { name:'噬月斑虎', emoji:'🐅', maxHp:1000, speed:1.35*CELL, damage:[42,58], attackCycle:0.9, doubleClaw:true, dodgeSoldier:0.5, counterDamage:[42,58], bounty:65, lifeCost:2, physDef:0, magDef:0.30, expReward:100, isFlying:false, isBoss:false,
+    desc:'【双爪裂击】被拦截时左右开弓，每0.9秒连续挥出两爪，每爪造成42~58物理伤害（第一爪击杀目标时第二爪停止）。【林影反击】受到精灵士兵的近战攻击时，有50%概率闪避该次攻击，并立刻反击该士兵一爪42~58物理伤害；箭塔、英雄及其余召唤物的伤害不会触发闪避。物甲0%＋魔甲30%，不能再扑猎。漏怪扣2❤️。' },
+  croc: { name:'泥甲巨鳄', emoji:'🐊', maxHp:2100, speed:0.55*CELL, shield:480, damage:[68,96], attackCycle:1.2, tailDamage:[40,58], tailRadius:1.15, tailStun:0.8, auraDamage:[40,58], auraRadius:1.15, auraInterval:1.2, bounty:140, lifeCost:3, physDef:0.35, magDef:0, expReward:230, isFlying:false, isBoss:false, uppercutImmune:true, knockbackImmune:true,
+    desc:'【泥铠·硬化】出场时覆着480点泥甲护盾，优先抵挡所有类型的直接伤害；单次伤害超过剩余护盾时只击碎护盾，溢出部分完全免疫；泥甲破碎后不会恢复，也不再拥有额外减伤。【泥沼领域】常驻：每1.2秒对周围1.15格内所有我方单位造成40~58物理伤害（不附加眩晕）。【沼尾横扫】泥甲破碎的瞬间甩尾，对1.15格内所有我方单位造成40~58物理伤害，并使士兵、月刃、狼、熊眩晕0.8秒（艾利丹不会眩晕）。被拦截时每1.2秒撕咬68~96物理。物甲35%＋魔甲0%，免疫处决与击退。漏怪扣3❤️。' },
 };
 const ENEMY_TIER = { spore:'normal', scorp:'normal', beetle:'normal', lizard:'special', bat:'normal', boar:'normal', treant:'special', bloom:'special', worm:'normal', sporeMortar:'special', gorilla:'elite', tiger:'elite', croc:'big' };
 const TIER_LABEL = { normal:'普通', special:'特殊', elite:'精英', big:'大怪', miniboss:'小BOSS', boss:'大BOSS' };
@@ -633,35 +633,14 @@ class Enemy {
     this.repairTimer = 0;      // 机甲检修剩余时间
     this.invincible = false;   // 机甲检修无敌
     // 🐅噬月斑虎 / 🐊泥甲巨鳄状态
-    this.pounceTimer = this.type === 'tiger' ? (cfg.pounceFirst != null ? cfg.pounceFirst : (cfg.pounceCooldown || 5.5)) : 0;
-    this.pounceWindup = 0;
-    this.pounceTarget = null;
-    this.prowlDist = 0;   // 只累计正常行进的路程：从出怪口出来先走4格，才有资格发动月影扑猎
+    this.tigerClawFx = 0;
+    this.tigerDodgeFx = 0;
     this.maxMudShield = this.type === 'croc' ? (cfg.shield || 0) : 0;
     this.mudShield = this.maxMudShield;
-    this.shieldRegenTimer = 0;
+    this.crocAuraTimer = this.type === 'croc' ? (cfg.auraInterval || 1.2) : 0;
   }
 
   effPhysDef() { return Math.max(0, this.physDef - (this.shredTimer > 0 ? this.shredMul : 0)); }
-
-  pickPounceTarget() {
-    // 先走出巢区：未正常行进满4格前，就算家门口的单位离出怪口很近也不得扑猎。
-    if (this.prowlDist < CELL * (this.cfg.pounceMinTravel || 4)) return null;
-    const reach = CELL * (this.cfg.pounceRange || 3);
-    const minGap = CELL * (this.cfg.pounceMinGap || 1.25);
-    const pool = [];
-    for (let u of getAllUnits()) {
-      if (!u || u.hp <= 0 || u.state === 'respawning' || u.state === 'dead') continue;
-      const d = distXY(this.x, this.y, u.x, u.y);
-      // 留出一段距离才扑；贴身（或被拦截）时改用普通虎爪近战。
-      if (d >= minGap && d <= reach) pool.push(u);
-    }
-    if (!pool.length) return null;
-    const others = pool.filter(u => u !== this.blocker);
-    const pick = others.length ? others : pool;
-    pick.sort((a, b) => a.hp - b.hp);
-    return pick[0];
-  }
 
   crocTailSweep() {
     const radius = CELL * (this.cfg.tailRadius || 1.15);
@@ -679,6 +658,20 @@ class Enemy {
     game.addDamageText(this.x, this.y - 36, '🐊沼尾横扫!', 'true');
   }
 
+  crocMudAura() {
+    // 🐊泥沼领域：常驻范围伤害，不附带眩晕，也不会因此触发泥盾。
+    const radius = CELL * (this.cfg.auraRadius || 1.15);
+    const ad = this.cfg.auraDamage || [40, 58];
+    let hit = false;
+    for (const u of getAllUnits()) {
+      if (!u || u.hp <= 0 || u.state === 'respawning' || u.state === 'dead') continue;
+      if (distXY(this.x, this.y, u.x, u.y) > radius) continue;
+      u.takeDamage(randRange(ad[0], ad[1]), 'physical', this);
+      hit = true;
+    }
+    if (hit) game.addDamageText(this.x, this.y - 36, '🐊泥沼领域!', 'true');
+  }
+
   update(dt) {
     if (!isFinite(dt) || dt <= 0) return;
     if (!this.alive) return;
@@ -688,57 +681,18 @@ class Enemy {
     }
     if (this.hp <= 0) { this.die(); return; }
     this.flashTimer = Math.max(0, this.flashTimer - dt);
+    this.tigerClawFx = Math.max(0, (this.tigerClawFx || 0) - dt);
+    this.tigerDodgeFx = Math.max(0, (this.tigerDodgeFx || 0) - dt);
     // 💫通用眩晕（飞盾塔盾击震荡）：眩晕期间不移动不攻击
     if (this.stunTimer > 0) {
-      if (this.type === 'tiger' && this.pounceWindup > 0) {
-        this.pounceWindup = 0; this.pounceTarget = null; this.pounceTimer = this.cfg.pounceCooldown || 5.5;
-        game.addDamageText(this.x, this.y - 32, '💫扑猎被打断!', 'true');
-      }
       this.stunTimer -= dt; return;
     }
-    // 🐊泥甲巨鳄【泥铠再生】：破盾后倒计时重新凝结，眩晕会暂停计时
-    if (this.type === 'croc' && this.maxMudShield > 0 && this.mudShield <= 0) {
-      this.shieldRegenTimer = Math.max(0, this.shieldRegenTimer - dt);
-      if (this.shieldRegenTimer <= 0) {
-        this.mudShield = this.maxMudShield;
-        game.addEffect('flash', this.x, this.y, CELL * 0.9);
-        game.addDamageText(this.x, this.y - 34, '🐊泥甲再生!', 'shield');
-      }
-    }
-    // 🐅噬月斑虎【月影扑猎】：伏身蓄势后越过前排，扑猎范围内生命最低的我方单位
-    if (this.type === 'tiger') {
-      if (this.pounceWindup > 0) {
-        const prey = this.pounceTarget;
-        const lost = !prey || prey.hp <= 0 || prey.state === 'respawning' || prey.state === 'dead' ||
-          distXY(this.x, this.y, prey.x, prey.y) > CELL * ((this.cfg.pounceRange || 3) + 0.8);
-        if (lost) {
-          this.pounceWindup = 0; this.pounceTarget = null; this.pounceTimer = 1.2;
-        } else {
-          this.pounceWindup -= dt;
-          if (this.pounceWindup <= 0) {
-            const pd = this.cfg.pounceDamage || [85, 110];
-            game.addEffect('flash', this.x, this.y, CELL * 0.75);
-            game.addEffect('flash', prey.x, prey.y, CELL * 0.9);
-            game.addDamageText(prey.x, prey.y - 30, '🐅月影扑猎!', 'true');
-            prey.takeDamage(randRange(pd[0], pd[1]), 'physical', this);
-            this.pounceTarget = null; this.pounceWindup = 0;
-            this.pounceTimer = this.cfg.pounceCooldown || 5.5;
-          }
-          return;
-        }
-      } else {
-        this.pounceTimer = Math.max(0, this.pounceTimer - dt);
-        if (this.pounceTimer <= 0) {
-          const prey = this.pickPounceTarget();
-          if (prey) {
-            this.pounceTarget = prey;
-            this.pounceWindup = this.cfg.pounceWindup || 0.65;
-            game.addDamageText(this.x, this.y - 32, '🐅伏身蓄势…', 'true');
-            return;
-          } else {
-            this.pounceTimer = 0.35;
-          }
-        }
+    // 🐊泥甲巨鳄【泥沼领域】：常驻周期范围伤害，不附加控制
+    if (this.type === 'croc') {
+      this.crocAuraTimer -= dt;
+      if (this.crocAuraTimer <= 0) {
+        this.crocAuraTimer += (this.cfg.auraInterval || 1.2);
+        this.crocMudAura();
       }
     }
     // 🐗菌化野猪【激怒】：每损失10%最大血量移速+10%，最多叠6层
@@ -878,9 +832,20 @@ class Enemy {
       this.attackTimer -= dt;
       if (this.attackTimer <= 0) {
         this.attackTimer = (this.cfg.attackCycle || 1.0) / (this.atkSpeedMul || 1);
-        let dm = randRange(this.damage[0], this.damage[1]);
-        if (this.type === 'gorilla') dm *= 1.3;   // 拆营专家：对单位额外+30%
-        this.blocker.takeDamage(dm, 'physical', this);
+        if (this.type === 'tiger') {
+          // 🐅双爪裂击：每轮左右两爪，每爪单独判定；第一爪击杀后第二爪停止。
+          this.tigerClawFx = 0.22;
+          game.addDamageText(this.x, this.y - 30, '🐅双爪裂击!', 'true');
+          for (let claw = 0; claw < 2; claw++) {
+            const b = this.blocker;
+            if (!b || b.hp <= 0 || b.state === 'respawning' || b.state === 'dead') break;
+            b.takeDamage(randRange(this.damage[0], this.damage[1]), 'physical', this);
+          }
+        } else {
+          let dm = randRange(this.damage[0], this.damage[1]);
+          if (this.type === 'gorilla') dm *= 1.3;   // 拆营专家：对单位额外+30%
+          this.blocker.takeDamage(dm, 'physical', this);
+        }
       }
       return;
     }
@@ -915,7 +880,6 @@ class Enemy {
       const step = Math.min(move, d);
       this.x += (dx/d) * step;
       this.y += (dy/d) * step;
-      if (this.type === 'tiger') this.prowlDist += step;
     }
   }
 
@@ -930,28 +894,48 @@ class Enemy {
       if (!silent) game.addDamageText(this.x, this.y - 24, '偏斜!', 'shield');
       return 0;
     }
+    // 🐅噬月斑虎【林影反击】：只对精灵士兵的直接近战攻击生效；塔、英雄、月刃与范围伤害不触发。
+    if (this.type === 'tiger' && type === 'physical' && typeof ElfSoldier !== 'undefined' && source instanceof ElfSoldier) {
+      const dodgeChance = this.cfg.dodgeSoldier != null ? this.cfg.dodgeSoldier : 0.5;
+      if (Math.random() < dodgeChance) {
+        this.tigerDodgeFx = 0.28;
+        if (!silent) game.addDamageText(this.x, this.y - 28, '💨闪避反击!', 'true');
+        if (source.hp > 0 && source.state !== 'respawning' && source.state !== 'dead') {
+          const cd = this.cfg.counterDamage || [42, 58];
+          source.takeDamage(randRange(cd[0], cd[1]), 'physical', this);
+        }
+        return 0;
+      }
+    }
     let actual = dmg;
     if (type === 'physical') actual *= (1 - this.effPhysDef());
     else if (type === 'magic') actual *= (1 - this.magDef);
     if (this.moonMarkTimer > 0) actual *= (1 + this.moonMarkMul);
     actual = Math.max(1, actual);
     let hpDamage = actual;
-    let shieldBroke = false;
     if (this.type === 'croc' && this.mudShield > 0) {
-      const absorbed = Math.min(this.mudShield, hpDamage);
-      this.mudShield -= absorbed;
-      hpDamage -= absorbed;
-      if (!silent) game.addDamageText(this.x, this.y - 18, `🛡${Math.floor(absorbed)}`, 'shield');
-      if (this.mudShield <= 0.001) {
+      // 🐊泥铠：一次性护盾；单次溢出伤害完全免疫，护盾只破不回。
+      let shieldBroke = false;
+      if (hpDamage > this.mudShield) {
+        const absorbed = this.mudShield;
         this.mudShield = 0;
-        this.shieldRegenTimer = this.cfg.shieldRegen || 8;
         shieldBroke = true;
+        if (!silent) {
+          game.addDamageText(this.x, this.y - 18, `🛡${Math.floor(absorbed)}`, 'shield');
+          game.addDamageText(this.x, this.y - 34, '🛡溢出免疫!', 'true');
+        }
+      } else {
+        this.mudShield -= hpDamage;
+        if (!silent) game.addDamageText(this.x, this.y - 18, `🛡${Math.floor(hpDamage)}`, 'shield');
+        if (this.mudShield <= 0.001) { this.mudShield = 0; shieldBroke = true; }
       }
+      this.flashTimer = 0.1;
+      if (shieldBroke && this.hp > 0) this.crocTailSweep();
+      return 0;
     }
     if (hpDamage > 0) this.hp -= hpDamage;
     this.flashTimer = 0.1;
     if (!silent && hpDamage > 0) game.addDamageText(this.x, this.y - 18, Math.floor(hpDamage), type);
-    if (shieldBroke && this.hp > 0) this.crocTailSweep();
     return actual;
   }
 
@@ -1058,36 +1042,31 @@ draw(ctx) {
       ctx.beginPath(); ctx.arc(this.x, this.y, CELL * 2.5, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
-    // 🐅月影扑猎蓄势提示：虚线锁定目标
-    if (this.type === 'tiger' && this.pounceWindup > 0 && this.pounceTarget) {
+    // 🐅双爪/闪避的小反馈
+    if (this.type === 'tiger' && this.tigerClawFx > 0) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,224,130,.85)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(this.pounceTarget.x, this.pounceTarget.y); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.beginPath(); ctx.arc(this.pounceTarget.x, this.pounceTarget.y, CELL * 0.35, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-      ctx.save();
-      ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#ffe8a3'; ctx.textAlign = 'center';
-      ctx.fillText(`🐅蓄势 ${this.pounceWindup.toFixed(1)}s`, this.x, fy + 30 * scale);
+      ctx.globalAlpha = Math.min(1, this.tigerClawFx / 0.22);
+      ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#ffe08a'; ctx.textAlign = 'center';
+      ctx.fillText('🐾双爪!', this.x, fy + 30 * scale);
       ctx.restore();
     }
-    // 🐊泥甲护盾条 / 重新凝结倒计时
-    if (this.type === 'croc' && this.maxMudShield > 0) {
+    if (this.type === 'tiger' && this.tigerDodgeFx > 0) {
       ctx.save();
-      if (this.mudShield > 0) {
-        const sw = 32 * scale;
-        ctx.fillStyle = 'rgba(30,20,10,.82)';
-        ctx.fillRect(this.x - sw / 2, fy - 27 * scale, sw, 4);
-        ctx.fillStyle = '#e6bc72';
-        ctx.fillRect(this.x - sw / 2, fy - 27 * scale, sw * Math.max(0, Math.min(1, this.mudShield / this.maxMudShield)), 4);
-        ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#ffe8a3'; ctx.textAlign = 'center';
-        ctx.fillText(`🛡泥甲 ${Math.ceil(this.mudShield)}`, this.x, fy + 30 * scale);
-      } else if (this.shieldRegenTimer > 0) {
-        ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#d8c3a1'; ctx.textAlign = 'center';
-        ctx.fillText(`🐊泥甲 ${this.shieldRegenTimer.toFixed(1)}s`, this.x, fy + 30 * scale);
-      }
+      ctx.globalAlpha = Math.min(1, this.tigerDodgeFx / 0.28);
+      ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#b2f2bb'; ctx.textAlign = 'center';
+      ctx.fillText('💨闪避!', this.x, fy - 26 * scale);
+      ctx.restore();
+    }
+    // 🐊一次性泥甲护盾条
+    if (this.type === 'croc' && this.maxMudShield > 0 && this.mudShield > 0) {
+      ctx.save();
+      const sw = 32 * scale;
+      ctx.fillStyle = 'rgba(30,20,10,.82)';
+      ctx.fillRect(this.x - sw / 2, fy - 27 * scale, sw, 4);
+      ctx.fillStyle = '#e6bc72';
+      ctx.fillRect(this.x - sw / 2, fy - 27 * scale, sw * Math.max(0, Math.min(1, this.mudShield / this.maxMudShield)), 4);
+      ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#ffe8a3'; ctx.textAlign = 'center';
+      ctx.fillText(`🛡泥甲 ${Math.ceil(this.mudShield)}`, this.x, fy + 30 * scale);
       ctx.restore();
     }
     if (this.moonMarkTimer > 0) {
