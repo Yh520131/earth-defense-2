@@ -188,6 +188,39 @@
     .menu-card .mc-desc { font-size: 12px; }
   }
 
+
+/* P2_VICTORY_SCROLL_V2 */
+/* Long victory stories scroll as a whole page, with buttons still reachable. */
+.victory-overlay {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding: max(16px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+/* body normally sets touch-action:none for the game canvas. Only while the
+   victory story is open, let the browser natively pan its scrollable layer. */
+body.victory-scroll-active {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.victory-overlay > .victory-box {
+  flex: 0 0 auto;
+  margin: auto;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  padding: clamp(24px, 5vw, 40px) clamp(18px, 6vw, 60px) !important;
+}
+.victory-overlay .victory-btn {
+  touch-action: manipulation;
+}
 </style>
 <base target="_blank">
 </head>
@@ -11729,5 +11762,20 @@ requestAnimationFrame(loop);
 </script>
 <script src="marks.js"></script>
 <script src="bridge.js"></script><script>window.__campaignBridge||function(){var s=document.createElement("script");s.src="bridge.js";document.head.appendChild(s);}();</script>
+
+<script>
+/* P2_VICTORY_SCROLL_TOUCH_V1 */
+(function(){
+  if(window.__p2VictoryScrollTouch)return;
+  window.__p2VictoryScrollTouch=true;
+  var overlay=document.getElementById('victoryOverlay');
+  if(!overlay)return;
+  function syncVictoryTouch(){
+    document.body.classList.toggle('victory-scroll-active',getComputedStyle(overlay).display!=='none');
+  }
+  new MutationObserver(syncVictoryTouch).observe(overlay,{attributes:true,attributeFilter:['style','class']});
+  syncVictoryTouch();
+})();
+</script>
 </body>
 </html>
