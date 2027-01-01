@@ -894,6 +894,8 @@ class ElfSoldier {
     this.attackTimer = 0;
     this.shootTimer = 0;
     this.respawnTimer = 0;
+    // 新兵与重生士兵先回部署点集结，不能留在兵营里远程站桩。
+    this.rallying = true;
     this.speed = 144;   // 比一代士兵(120)快20%
     this.emoji = '🧝‍♀️';
     this.combatTimer = 0;
@@ -936,6 +938,18 @@ class ElfSoldier {
     }
     if (this.hp <= 0) { this.die(); return; }
     if (!this.barracks || !game.towers.includes(this.barracks)) { this.hp = 0; this.die(); return; }
+    // 新兵/重生士兵必须先赶到部署点集结；否则敌人在兵营附近时会被下方“远程站桩”分支留住，不再出营拦截。
+    if (this.rallying) {
+      this.releaseTarget();
+      this.state = 'moving';
+      if (distXY(this.x, this.y, this.deployX, this.deployY) <= 16) {
+        this.rallying = false;
+        this.state = 'idle';
+      } else {
+        this.moveTo(this.deployX, this.deployY, dt);
+        return;
+      }
+    }
     // 月泉祝福：脱战回血+6/秒
     if (this.barracks.hasSkill('月泉祝福') && this.combatTimer <= 0) {
       this.hp = Math.min(this.maxHp, this.hp + 6 * dt);
@@ -1101,6 +1115,7 @@ class ElfSoldier {
     this.state = 'idle';
     this.hp = this.maxHp;
     this.x = this.barracks.x; this.y = this.barracks.y;
+    this.rallying = true;
   }
   setDeploy(x, y) { this.deployX = x; this.deployY = y; }
   draw(ctx) {
