@@ -434,8 +434,8 @@ const ENEMY_CFG = {
   python: { name:'腐渊巨蟒', emoji:'🐍', maxHp:4200, speed:0.9*CELL, damage:[50,70], bounty:180, lifeCost:5, physDef:0.25, magDef:0.25, expReward:300, isFlying:false, isBoss:false, uppercutImmune:true, knockbackImmune:true,
     desc:'母舰的基因缝合兽。【蜕皮】血量降至66%/33%时无敌2秒并净化全部负面，随后4秒移速+35%——集火反而触发突进！【毒牙】噬咬附加腐毒（12真伤/秒×4秒），围殴的士兵会被活活毒死。【母巢共鸣】每只在场，全场敌人移速+6%（叠2层）——双蟒同场=全场菌潮加速。双甲25%，免疫击退/处决；但吃眩晕/减速——66%/33%蜕皮时会净化全部负面并突进，集火前想清楚！漏怪扣5❤️。' },
   // ==================== 第4关章节BOSS：🧌菌皇·穆尔戈 ====================
-  murgol: { name:'菌皇·穆尔戈', emoji:'🧌', maxHp:10000, speed:0.4*CELL, damage:[150,200], bounty:0, lifeCost:99, physDef:0, magDef:0, expReward:0, isFlying:false, isBoss:true, uppercutImmune:true, knockbackImmune:true, controlImmune:true,
-    desc:'章节BOSS：被母舰核心寄生的苔背巨兽、谷地守护兽。近战150~200物理AoE(1.2格)；【腐化花瓣】每12秒在面前召唤10只腐化小怪(1.2秒吟唱)；【腐化重拳】每18秒砸地：2.5格内防御塔攻速-50%(8秒)、2格内我方单位受300物理；【暴走】血量<1000移速翻倍(0.4→0.8格/秒)。无赏金无经验，免疫击退/处决/眩晕/减速等一切控制，进家直接失败，BOSS死亡→全场小怪陪葬+立即胜利。' },
+  murgol: { name:'菌皇·穆尔戈', emoji:'🧌', maxHp:10000, speed:0.35*CELL, damage:[150,200], petalWindup:1.8, slamWindup:1.2, rageSpeed:0.7*CELL, bounty:0, lifeCost:99, physDef:0, magDef:0, expReward:0, isFlying:false, isBoss:true, uppercutImmune:true, knockbackImmune:true, controlImmune:true,
+    desc:'章节BOSS：被母舰核心寄生的苔背巨兽、谷地守护兽。近战150~200物理AoE(1.2格)；【腐化花瓣】约每12秒原地蓄力1.8秒，随后召唤10只腐化小怪；【腐化重拳】约每18秒原地蓄力1.2秒，再砸地使2.5格内防御塔攻速-50%(8秒)、2格内我方单位受300物理；【暴走】血量<1000移速翻倍(0.35→0.7格/秒)。无赏金无经验，免疫击退/处决/眩晕/减速等一切控制，进家直接失败，BOSS死亡→全场小怪陪葬+立即胜利。' },
 };
 const ENEMY_TIER = { spore:'normal', scorp:'normal', beetle:'normal', lizard:'special', bat:'normal', boar:'normal', treant:'special', bloom:'special', worm:'normal', sporeMortar:'special', gorilla:'elite', tiger:'elite', croc:'big', python:'miniboss', murgol:'boss' };
 const TIER_LABEL = { normal:'普通', special:'特殊', elite:'精英', big:'大怪', miniboss:'小BOSS', boss:'大BOSS' };
@@ -673,6 +673,7 @@ class Enemy {
     this.petalTimer = 12;
     this.slamTimer = 18;
     this.castingPetal = 0;
+    this.castingSlam = 0;
     this.rampaged = false;
   }
 
@@ -763,12 +764,30 @@ class Enemy {
     if (this.type === 'murgol') {
       if (!this.rampaged && this.hp < 1000) {
         this.rampaged = true;
-        this.baseSpeed = 0.8 * CELL;
+        this.baseSpeed = this.cfg.rageSpeed || 0.7 * CELL;
         game.addDamageText(this.x, this.y - 40, '💢穆尔戈暴走！移速翻倍！', 'true');
         game.showToast('💢 穆尔戈进入暴走状态！');
         game.bossSay('唔啊啊啊——！', 2.2);
       }
-      // 🌸腐化花瓣：停下吟唱1.2秒→面前召唤10只腐化小怪
+      // 👊腐化重拳：先原地蓄力1.2秒，再结算范围伤害与塔攻速压制。
+      if (this.castingSlam > 0) {
+        this.castingSlam -= dt;
+        if (this.castingSlam <= 0) {
+          this.castingSlam = 0;
+          game.addEffect('explosion', this.x, this.y, CELL * 2.2);
+          game.screenShake = Math.max(game.screenShake, 0.6);
+          game.addDamageText(this.x, this.y - 40, '🧌腐化重拳!', 'true');
+          for (let t of game.towers) {
+            if (distXY(this.x, this.y, t.x, t.y) <= CELL * 2.5) t.atkDebuffTimer = 8;   // 攻速-50%
+          }
+          for (let u of getAllUnits()) {
+            if (!u || u.hp <= 0 || u.state === 'respawning') continue;
+            if (distXY(this.x, this.y, u.x, u.y) <= CELL * 2) u.takeDamage(300, 'physical', this);
+          }
+        }
+        return;
+      }
+      // 🌸腐化花瓣：停下吟唱1.8秒→面前召唤10只腐化小怪
       if (this.castingPetal > 0) {
         this.castingPetal -= dt;
         if (this.castingPetal <= 0) {
@@ -791,24 +810,17 @@ class Enemy {
       this.petalTimer -= dt;
       if (this.petalTimer <= 0) {
         this.petalTimer = 12;
-        this.castingPetal = 1.2;
+        this.castingPetal = this.cfg.petalWindup || 1.8;
         game.addDamageText(this.x, this.y - 40, '🌸腐化花瓣…', 'magic');
         return;
       }
-      // 👊腐化重拳：18秒砸地
+      // 👊腐化重拳：每18秒开始原地蓄力1.2秒，蓄力期间不移动不攻击，结束后才砸地。
       this.slamTimer -= dt;
       if (this.slamTimer <= 0) {
         this.slamTimer = 18;
-        game.addEffect('explosion', this.x, this.y, CELL * 2.2);
-        game.screenShake = Math.max(game.screenShake, 0.6);
-        game.addDamageText(this.x, this.y - 40, '🧌腐化重拳!', 'true');
-        for (let t of game.towers) {
-          if (distXY(this.x, this.y, t.x, t.y) <= CELL * 2.5) t.atkDebuffTimer = 8;   // 攻速-50%
-        }
-        for (let u of getAllUnits()) {
-          if (!u || u.hp <= 0 || u.state === 'respawning') continue;
-          if (distXY(this.x, this.y, u.x, u.y) <= CELL * 2) u.takeDamage(300, 'physical', this);
-        }
+        this.castingSlam = this.cfg.slamWindup || 1.2;
+        game.addDamageText(this.x, this.y - 40, '🧌腐化重拳蓄力…', 'true');
+        return;
       }
     }
     // 🦍菌化巨猿【狂怒】：每损失20%血量攻速+15%（最多4层）
@@ -1184,7 +1196,8 @@ draw(ctx) {
     if (this.type === 'murgol') {
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
-      if (this.castingPetal > 0) { ctx.fillStyle = '#e599f7'; ctx.fillText('🌸腐化花瓣…', this.x, fy + 26 * scale); }
+      if (this.castingSlam > 0) { ctx.fillStyle = '#ffa94d'; ctx.fillText('👊腐化重拳蓄力…', this.x, fy + 26 * scale); }
+      else if (this.castingPetal > 0) { ctx.fillStyle = '#e599f7'; ctx.fillText('🌸腐化花瓣…', this.x, fy + 26 * scale); }
       else if (this.rampaged) { ctx.fillStyle = '#ff6b6b'; ctx.fillText('💢暴走!', this.x, fy + 26 * scale); }
     }
     if (this.type === 'python' && this.invincible) {
