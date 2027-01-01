@@ -470,15 +470,22 @@
   .cx-card.locked { opacity: .5; }
   .cx-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .cx-emoji { font-size: 26px; line-height: 1; }
-  .cx-name { font-size: 14px; font-weight: bold; color: #eafaf0; }
+  .cx-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 14px; font-weight: bold; color: #eafaf0; }
   .cx-meta { font-size: 11px; color: rgba(255,214,120,.85); margin-bottom: 6px; }
   .cx-line { font-size: 11.5px; color: #a8cdb8; line-height: 1.7; }
   .cx-desc { font-size: 11px; color: #9db8a6; line-height: 1.65; margin-top: 6px; }
   .cx-skills { margin-top: 6px; font-size: 11px; color: #c8e6c9; line-height: 1.6; }
   .cx-skills b { color: #ffd84d; }
   .cx-lock-hint { font-size: 11px; color: rgba(255,160,160,.8); }
-  .cx-tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-left: 4px;
-            background: rgba(255,120,120,.15); color: #ff9b9b; }
+  .cx-tag { display: inline-block; font-size: 10px; line-height: 1.5; padding: 1px 6px; border-radius: 4px;
+            background: rgba(255,120,120,.15); color: #ff9b9b; white-space: nowrap; }
+  .cx-tag.tier-normal { background: rgba(180,200,190,.12); color: #c8d6cc; }
+  .cx-tag.tier-special { background: rgba(80,170,255,.16); color: #98d8ff; }
+  .cx-tag.tier-elite { background: rgba(255,155,70,.16); color: #ffbe7a; }
+  .cx-tag.tier-big { background: rgba(255,105,95,.18); color: #ff9f93; }
+  .cx-tag.tier-miniboss { background: rgba(185,120,255,.20); color: #d9b3ff; border: 1px solid rgba(200,150,255,.3); }
+  .cx-tag.tier-boss { background: linear-gradient(135deg, rgba(255,90,75,.28), rgba(255,190,70,.22)); color: #ffe6a3;
+                      border: 1px solid rgba(255,212,100,.48); font-weight: bold; }
   .cx-tag.air { background: rgba(110,190,255,.15); color: #9bd8ff; }
   .cx-hero { grid-column: 1 / -1; display: flex; gap: 16px; align-items: flex-start; padding: 18px; }
   .cx-hero .big { font-size: 64px; }
@@ -3288,7 +3295,10 @@ function cxRender(tab) {
         return;
       }
       let tags = '';
-      if (m.tierLabel) tags += '<span class="cx-tag">' + cxEsc(m.tierLabel) + '</span>';
+      const tierNames = { normal: '普通', special: '特殊', elite: '精英', big: '大怪', miniboss: '小BOSS', boss: '大BOSS' };
+      const tierKey = tierNames[m.tier] ? m.tier : 'normal';
+      const tierName = tierNames[m.tier] || m.tierLabel || '普通';
+      tags += '<span class="cx-tag tier-' + tierKey + '">' + cxEsc(tierName) + '</span>';
       if (m.flying) tags += '<span class="cx-tag air">飞行</span>';
       html += '<div class="cx-card">' +
         '<div class="cx-top"><span class="cx-emoji">' + cxEsc(m.emoji) + '</span><span class="cx-name">' + cxEsc(m.name) + tags + '</span></div>' +
