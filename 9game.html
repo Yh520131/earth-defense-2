@@ -9660,6 +9660,8 @@ function spawnReinforce() {
   if (!game) return;
   if (game.wave === 0) { game.showToast('援军将在第1波开始后可用'); return; }
   if (game.reinforceCooldown > 0) { game.showToast(`援军冷却中：${Math.ceil(game.reinforceCooldown)}秒`); return; }
+  // 进入援军选点：取消尚未落点的月光之怒，避免下一次地图点击被月光分支抢先消费。
+  game.heroSkillPlacing = false;
   game.reinforcePlacing = true;
   if (game.hero) game.hero.selected = false;
   game.showToast('点击道路附近部署月刃双人组🗡️×2（限时10秒·背刺×1.6）');
@@ -9686,6 +9688,8 @@ function castHeroSkill() {
   if (game.wave === 0) { game.showToast('月光之怒将在第1波开始后可用'); return; }
   // 一代传承：英雄阵亡后月光之怒依旧可释放（英灵不灭）
   if (game.hero.moonCd > 0) { game.showToast(`月光之怒冷却中：${Math.ceil(game.hero.moonCd)}秒`); return; }
+  // 进入月怒选点：取消尚未落点的援军部署，避免下一次地图点击被援军分支抢先消费。
+  game.reinforcePlacing = false;
   game.heroSkillPlacing = true;
   game.showToast('🌙 点击地图选择月光之怒的落点');
 }
