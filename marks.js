@@ -7,8 +7,8 @@
       { cost: 2, nm: '裂创', desc: '流血提高到每秒 18%，最多叠 2 层。' }
     ] },
     { k: 'magic', icon: '🔮', name: '秘法塔 · 星坠塔', sub: '法术', tiers: [
-      { cost: 1, nm: '星门放逐', desc: '每次命中 8% 概率把敌人沿原路传回 2 格；同一敌人 8 秒内不再被放逐。BOSS 与不可控敌人免疫。' },
-      { cost: 2, nm: '星门回环', desc: '放逐概率提高到 12%，传回 3 格；同一敌人 6 秒内不再被放逐。' }
+      { cost: 1, nm: '星门放逐', desc: '每次命中 8% 概率把敌人沿原路传回 2 格；同一敌人 8 秒内不再被放逐。对大怪也生效；仅小BOSS、大BOSS免疫，免控或免击退不影响放逐。' },
+      { cost: 2, nm: '星门回环', desc: '放逐概率提高到 12%，传回 3 格；同一敌人 6 秒内不再被放逐。对大怪同样生效，仅小BOSS、大BOSS免疫。' }
     ] },
     { k: 'barracks', icon: '⚔️', name: '精灵兵营 · 德鲁伊', sub: '召唤', tiers: [
       { cost: 1, nm: '重整旗鼓', desc: '所有兵营单位的阵亡重整时间缩短 20%：士兵 10→8 秒，狼 14→11.2 秒，熊 28→22.4 秒。' },
@@ -101,11 +101,14 @@
           const layer = { dps: ret * rate, left: 3, acc: carry };
           this.__p2Bleed.push(layer);
         }
-        // 免疫标记有的怪写在实例上、有的只写在 cfg 上；两种都要尊重。
-        // immuneKnock 与游戏其他位移技能使用同一判定，不能把它当成可被星门传回的普通怪。
         const _ic = this.cfg || {};
-        if (k === 'magic' && n('magic') >= 1 && !(this.isBoss || _ic.isBoss || _ic.controlImmune || _ic.knockbackImmune || _ic.immuneKnock || this.controlImmune || this.knockbackImmune || this.immuneKnock) &&
-            !this.onRail && this.pathPoints && this.pathIndex != null) {
+        // 星门是从原路把人送回去，不是硬控/击退：免控、免击退、在铁道上的
+        // 普通到大型敌人都能被放逐；只有小BOSS和大BOSS不吃这一招。
+        const _tier = (typeof ENEMY_TIER !== 'undefined' && ENEMY_TIER[this.type]) || _ic.tier || '';
+        const _tierBoss = _tier === 'miniboss' || _tier === 'boss';
+        const _unknownBoss = !_tier && (this.isBoss || _ic.isBoss);
+        if (k === 'magic' && n('magic') >= 1 && !_tierBoss && !_unknownBoss &&
+            this.pathPoints && this.pathIndex != null) {
           const lv = n('magic'), p = lv >= 2 ? 0.12 : 0.08, back = lv >= 2 ? 3 : 2, cd = lv >= 2 ? 6 : 8;
           if ((this.__p2WarpAt || 0) <= rt.clock && this.pathIndex > 0 && Math.random() < p) {
             // 放逐是从拦截中挣脱离场：同时解除双方的交战关系，下一帧不能还被原拦路者拖住。
